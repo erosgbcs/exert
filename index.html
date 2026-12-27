@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Home Gym</title><meta name="theme-color" content="#1b4fa0">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#eceef0;--card:#fff;--ink:#17191c;--mute:#5d636b;--blue:#1b4fa0;--done:#1f7a46;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#17191c;--card:#23272c;--ink:#f1f2f3;--mute:#a3a9b1;--blue:#3d74cc;--done:#2f9e60}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
+h1{font:800 2.4rem/1 "Arial Narrow",Impact,sans-serif;margin:0 0 4px}p{color:var(--mute);margin:0 0 16px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:48px;background:var(--card);color:var(--ink);cursor:pointer}
+nav{display:flex;gap:8px;margin-bottom:16px}nav button{flex:1}nav .on{background:var(--blue);color:#fff}
+section{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px}h2{font-size:1.1rem;margin:0}
+.sets{display:flex;gap:10px}.sets button{width:52px;height:52px;border-radius:50%;border:4px solid var(--blue)}
+.sets .on{background:var(--done);border-color:var(--done);color:#fff}
+#finish{width:100%;background:var(--blue);color:#fff}
+#rest{position:fixed;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:var(--done);color:#fff;font-weight:700;font-size:1.3rem;text-align:center;border-radius:0}
+[hidden]{display:none}
+summary{cursor:pointer;font-weight:600;color:var(--blue);padding:10px 0}svg{width:100%;max-height:180px;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.floor{stroke:var(--mute);stroke-width:2}details p{margin:4px 0 12px}#goals{flex-wrap:wrap}
+</style></head><body><main>
+<h1>Home Gym</h1><p id="stats"></p><nav id="goals" aria-label="Your goal"></nav><section id="plan"></section><nav id="tabs"></nav><div id="list"></div>
+<button id="finish">Finish workout</button><p id="msg" role="status"></p><div id="hist"></div>
+</main><button id="rest" hidden></button>
+<script>
+// Edit your routines here: [name, reps]
+const PLAN={Push:[["Push-ups","8–12 reps"],["Pike push-ups","6–10 reps"],["Chair dips","8–12 reps"],["Plank","30–45 sec"]],
+Legs:[["Squats","12–20 reps"],["Reverse lunges","8–12 per leg"],["Glute bridges","12–15 reps"],["Calf raises","15–20 reps"]],
+Core:[["Dead bug","8 per side"],["Bird dog","8 per side"],["Side plank","20–30 sec per side"],["Superman","10–12 reps"]]};
+const $=id=>document.getElementById(id);
+const GOALS={muscle:{t:"Build muscle",sets:4,rest:75,days:{Mon:"Push",Tue:"Legs",Thu:"Push",Fri:"Legs",Sat:"Core"},tip:"Aim for the top of each rep range, lower slowly, and stop 1–3 reps short of failure. When it gets easy, pick a harder version."},
+fat:{t:"Lose fat",sets:3,rest:30,days:{Mon:"Legs",Tue:"Push",Thu:"Core",Sat:"Legs"},tip:"Keep rests short and walk on other days. Fat loss depends mostly on what you eat."},
+fit:{t:"Start out",sets:2,rest:60,days:{Mon:"Push",Wed:"Legs",Fri:"Core"},tip:"Use the low end of each rep range and focus on good form. Add a set when it feels comfortable."}};
+// Poses: head shoulder hip elbow hand knee foot [elbow2 hand2 knee2 foot2], then end pose, then cue
+const A={
+"Push-ups":["45,62 60,70 112,88 60,90 60,110 140,98 170,110","45,88 60,94 112,100 80,88 60,110 140,105 170,110","Body straight. Lower your chest to just above the floor, then push up."],
+"Pike push-ups":["68,78 75,65 110,35 65,88 55,110 135,72 155,110","55,98 70,85 110,45 82,100 55,110 135,77 155,110","Hips high. Bend elbows to bring your head toward the floor, just ahead of your hands."],
+"Chair dips":["90,30 90,45 95,80 80,62 75,78 130,80 140,110","90,52 90,67 95,100 68,70 75,78 130,85 140,110","Hands on the edge of a sturdy chair. Lower until elbows are near 90°, then press up."],
+"Plank":["42,77 57,83 112,93 57,108 80,110 140,101 170,110","42,74 57,80 112,89 57,108 80,110 140,99 170,110","Elbows under shoulders. Squeeze stomach and glutes, keep breathing."],
+"Squats":["100,20 100,35 100,70 110,52 125,55 100,90 100,110","115,50 105,63 75,85 128,68 150,65 110,88 100,110","Sit hips back and down, chest up, heels on the floor."],
+"Reverse lunges":["100,20 100,35 100,70 100,55 100,72 100,90 100,110 100,55 100,72 100,90 100,110","100,40 100,55 100,88 100,73 100,90 128,88 128,110 100,73 100,90 80,108 55,108","Step one foot back and drop the back knee toward the floor. Switch legs."],
+"Glute bridges":["35,102 50,106 100,106 70,108 90,109 125,80 135,110","35,102 50,106 95,80 70,108 90,109 130,75 135,110","Push through your heels and lift hips until your body is in a line."],
+"Calf raises":["100,20 100,35 100,70 100,55 100,72 100,90 100,110","100,8 100,23 100,58 100,43 100,60 100,78 100,98","Rise onto your toes, pause, lower slowly. Hold a wall if needed."],
+"Dead bug":["45,103 60,105 110,105 60,80 60,58 110,70 140,70 60,80 60,58 110,70 140,70","45,103 60,105 110,105 38,93 18,87 110,70 140,70 60,80 60,58 140,98 172,95","Lower back pressed down. Extend opposite arm and leg, return, switch."],
+"Bird dog":["48,62 62,70 115,70 62,90 62,110 115,110 145,110 62,90 62,110 115,110 145,110","48,62 62,70 115,70 38,66 14,62 145,70 175,68 62,90 62,110 115,110 145,110","Reach opposite arm and leg long without twisting your hips. Switch."],
+"Side plank":["45,62 58,72 108,100 58,108 80,110 138,105 170,110","45,54 58,64 108,82 58,108 80,110 138,96 170,110","Elbow under shoulder. Lift hips into a straight line and hold. Do both sides."],
+"Superman":["45,102 60,104 110,106 40,106 20,108 140,107 170,108","47,82 60,90 110,106 40,85 20,80 140,100 170,88","Lie face down. Lift arms, chest and legs a little, pause, lower."]};
+function demo(name){const p=A[name].slice(0,2).map(x=>x.split(" "));
+ const d=q=>{let o=`M${q[1]}L${q[2]}L${q[5]}L${q[6]}M${q[1]}L${q[3]}L${q[4]}`;if(q[7])o+=`M${q[2]}L${q[9]}L${q[10]}M${q[1]}L${q[7]}L${q[8]}`;return o};
+ const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ const an=(attr,a,b)=>still?"":`<animate attributeName="${attr}" values="${a};${b};${a}" dur="3s" repeatCount="indefinite"/>`;
+ const [x,y]=p[0][0].split(","),[u,v]=p[1][0].split(",");
+ return `<svg viewBox="0 0 200 120" role="img" aria-label="${name} demonstration"><path class="floor" d="M5,114H195"/><path d="${d(p[0])}">${an("d",d(p[0]),d(p[1]))}</path><circle cx="${x}" cy="${y}" r="8">${an("cx",x,u)}${an("cy",y,v)}</circle></svg>`}
+const open=new Set();
+let goal=load("goal","fit"),G,SETS,REST;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let cur=load("cur","Push"),done=load("done",{}),log=load("log",[]),timer;
+if(!PLAN[cur])cur="Push";
+if(!GOALS[goal])goal="fit";
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function render(){
+ $("goals").innerHTML=$("plan").innerHTML=$("tabs").innerHTML=$("list").innerHTML=$("hist").innerHTML="";
+ G=GOALS[goal];SETS=G.sets;REST=G.rest;
+ for(const k in GOALS){const b=el("button",GOALS[k].t,$("goals"));b.className=k==goal?"on":"";b.onclick=()=>{goal=k;save("goal",k);render()}}
+ el("h2","Your week",$("plan"));
+ const today=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date().getDay()];
+ el("p",Object.entries(G.days).map(([d,n])=>d+": "+n).join(", ")+". Other days: rest.",$("plan"));
+ el("p","Today: "+(G.days[today]||"rest day")+". "+SETS+" sets, "+REST+"s rest.",$("plan"));
+ el("p",G.tip+" Stop if you feel sharp pain.",$("plan"));
+ for(const n in PLAN){const b=el("button",n,$("tabs"));b.className=n==cur?"on":"";b.onclick=()=>{cur=n;save("cur",n);render()}}
+ PLAN[cur].forEach(([name,reps])=>{const s=el("section","",$("list"));el("h2",name,s);el("p",reps,s);
+  const det=el("details","",s);el("summary","How to do it",det);
+  const show=()=>{if(det.children.length<2){det.insertAdjacentHTML("beforeend",demo(name));el("p",A[name][2],det)}};
+  det.ontoggle=()=>{det.open?(open.add(name),show()):open.delete(name)};if(open.has(name)){det.open=true;show()}
+  const row=el("div","",s);row.className="sets";
+  for(let i=1;i<=SETS;i++){const k=cur+name+i,b=el("button",i,row);b.className=done[k]?"on":"";b.setAttribute("aria-pressed",!!done[k]);
+   b.onclick=()=>{done[k]=!done[k];save("done",done);if(done[k])rest();render()}}});
+ const week=log.filter(x=>Date.now()-x.t<6048e5).length;
+ $("stats").textContent=week+" of "+Object.keys(G.days).length+" workouts in the last 7 days";
+ log.slice(-5).reverse().forEach(x=>el("p",x.n+", "+new Date(x.t).toLocaleDateString()+", "+x.s+" sets",$("hist")));
+}
+function rest(){clearInterval(timer);const end=Date.now()+REST*1000,r=$("rest");r.hidden=false;
+ const tick=()=>{const s=Math.ceil((end-Date.now())/1000);r.textContent="Rest "+s+"s (tap to skip)";if(s<=0){stop();navigator.vibrate?.(300)}};
+ tick();timer=setInterval(tick,250)}
+function stop(){clearInterval(timer);$("rest").hidden=true}
+$("rest").onclick=stop;
+$("finish").onclick=()=>{const keys=PLAN[cur].flatMap(([n])=>Array.from({length:SETS},(_,i)=>cur+n+(i+1))),s=keys.filter(k=>done[k]).length;
+ if(!s){$("msg").textContent="Tap at least one set first.";return}
+ log.push({n:cur,t:Date.now(),s});save("log",log);keys.forEach(k=>delete done[k]);save("done",done);stop();render();$("msg").textContent="Workout saved."};
+render();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
