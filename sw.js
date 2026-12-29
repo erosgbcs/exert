@@ -1,4 +1,4 @@
-const C="gym-v4",F=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
+const C="gym-v5",F=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
 // network first so your edits show up; cache is the offline fallback
 self.addEventListener("fetch",e=>{if(e.request.method!="GET"||!e.request.url.startsWith(self.location.origin))return;

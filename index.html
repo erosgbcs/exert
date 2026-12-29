@@ -22,7 +22,12 @@ label{display:block;margin-bottom:10px}textarea{width:100%}.row{display:flex;gap
 .sets{flex-wrap:wrap}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:10px 0}.cal b{padding:6px 0;border-radius:6px;font-weight:400;background:var(--bg)}.cal .on{background:var(--done);color:#fff}
 .floor{stroke:var(--mute);stroke-width:2}details p{margin:4px 0 12px}#goals{flex-wrap:wrap}
 </style></head><body><main>
-<h1>Home Gym</h1><p id="stats"></p><section id="level"></section><nav id="goals" aria-label="Your goal"></nav><section id="plan"></section><nav id="tabs"></nav><div id="list"></div>
+<h1>Home Gym</h1><p id="stats"></p><section id="level"></section><nav id="goals" aria-label="Your goal"></nav><details><summary>Not sure? Ask AI for a goal</summary><section>
+<label>What do you want from your workouts?<textarea id="aim" rows="3" maxlength="400" placeholder="e.g. I want stronger arms and more energy"></textarea></label>
+<label>Days you can train each week <select id="days"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<p>Your answer is sent to Google Gemini or Groq. Leave out private details.</p>
+<div class="row"><button id="ask">Recommend a goal</button></div><p id="answer" role="status"></p><div class="row"><button id="use" hidden>Use this goal</button></div></section></details>
+<section id="plan"></section><nav id="tabs"></nav><div id="list"></div>
 <button id="finish">Finish workout</button><p id="msg" role="status"></p><section><h2>History</h2><p id="streak"></p><div id="cal" class="cal"></div><div id="hist"></div><div class="row"><button id="exp">Save backup</button><button id="imp">Restore backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></section>
 <details><summary>Edit this routine</summary><p>One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details>
 </main><button id="rest" hidden></button>
@@ -142,6 +147,16 @@ $("file").onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text
  if(!Array.isArray(x.log)||!["Push","Legs","Core"].every(k=>Array.isArray(x.plan?.[k])))throw 0;
  if(!confirm("Replace your current history and routines with this backup?"))return;
  save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a Home Gym backup."}finally{e.target.value=""}};
+let suggested;
+$("ask").onclick=async()=>{const aim=$("aim").value.trim(),out=$("answer");$("use").hidden=true;
+ if(!aim){out.textContent="Write what you want first.";return}
+ $("ask").disabled=true;out.textContent="Thinking…";
+ try{const r=await fetch("api/recommend",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({aim,days:$("days").value,level:lv().t})});
+  if(!r.ok)throw 0;const x=await r.json();if(!GOALS[x.goal])throw 0;
+  suggested=x.goal;out.textContent=GOALS[x.goal].t+": "+x.reason;$("use").hidden=false}
+ catch{out.textContent="Couldn't get a recommendation. Check your connection and try again, or pick a goal above."}
+ $("ask").disabled=false};
+$("use").onclick=()=>{goal=suggested;save("goal",goal);render();$("use").hidden=true;$("answer").textContent="Goal updated."};
 render();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
