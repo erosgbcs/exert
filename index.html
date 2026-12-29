@@ -66,6 +66,9 @@ h3{font-size:1rem;margin:18px 0 8px}.totals{display:flex;gap:8px;margin-top:10px
 <div class="row"><button id="ask">Recommend a goal</button></div><p id="answer" role="status"></p><div class="row"><button id="use" hidden>Use this goal</button></div></div></details></section></div>
 <div id="histv" class="view"><section><h2>Your progress</h2><div id="totals" class="totals"></div><h3>Workouts per week</h3><div id="weeks" class="bars"></div>
 <div id="exbox"><h3>Best set per workout</h3><select id="exsel" aria-label="Exercise"></select><div id="exbars" class="bars"></div><p id="trend"></p></div></section>
+<section><h2>Weight</h2><label>Today's weight in kg <input id="wkg" type="number" inputmode="decimal" min="30" max="300" step="any"></label>
+<div class="row"><button id="wsave" class="primary">Update weight</button></div><div id="wbars" class="bars"></div><p id="forecast"></p>
+<p>Estimates are rough. Food, sleep, water and health affect weight far more than these workouts alone.</p></section>
 <section><h2>History</h2><p id="streak"></p><div id="cal" class="cal"></div><div id="hist"></div><div class="row"><button id="exp">Save backup</button><button id="imp">Restore backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></section></div>
 </main><p id="msg" role="status"></p><button id="rest" hidden></button><nav id="tabbar"><button data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Workout</button><button data-v="planv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg>Plan</button><button data-v="histv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>Progress</button></nav>
 <script>
@@ -159,8 +162,8 @@ function askLevel(){const box=$("level");box.innerHTML="";
 const day=t=>new Date(t).toDateString();
 const monday=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 function streak(){const w=new Set(log.map(x=>day(monday(x.t)))),d=monday(Date.now());if(!w.has(day(d)))d.setDate(d.getDate()-7);let n=0;while(w.has(day(d))){n++;d.setDate(d.getDate()-7)}return n}
-function bars(box,data){box.innerHTML="";const max=Math.max(1,...data.map(x=>x[1]));
- data.forEach(([label,v])=>{const c=el("div","",box);el("span",v,c);el("i","",c).style.height=v/max*70+"%";el("span",label,c)});
+function bars(box,data,min=0){box.innerHTML="";const max=Math.max(1,...data.map(x=>x[1]-min));
+ data.forEach(([label,v])=>{const c=el("div","",box);el("span",v,c);el("i","",c).style.height=(v-min)/max*70+"%";el("span",label,c)});
  box.setAttribute("role","img");box.setAttribute("aria-label",data.map(x=>x[0]+": "+x[1]).join(", "))}
 const short=t=>new Date(t).toLocaleDateString("en",{month:"numeric",day:"numeric"});
 function progress(){const t=$("totals");t.innerHTML="";[["Workouts",log.length],["Sets",log.reduce((n,x)=>n+x.s,0)],["Week streak",streak()]].forEach(([l,v])=>{const c=el("div",l,t),b=document.createElement("b");b.textContent=v;c.prepend(b)});
@@ -171,7 +174,16 @@ function progress(){const t=$("totals");t.innerHTML="";[["Workouts",log.length],
  const rows=log.filter(x=>x.d?.[keep]).sort((a,b)=>a.t-b.t).slice(-8).map(x=>[short(x.t),Math.max(...x.d[keep])]);bars($("exbars"),rows);
  const unit=Object.values(PLAN).flat().some(([b,r])=>/sec/i.test(r)&&[b,...(ALT[b]||[])].includes(keep))?"seconds":"reps",diff=rows.at(-1)[1]-rows[0][1];
  $("trend").textContent=rows.length<2?"Do this exercise once more to see a trend.":diff>0?"Up "+diff+" "+unit+" since "+rows[0][0]+".":diff<0?"Down "+-diff+" "+unit+" since "+rows[0][0]+".":"Holding steady since "+rows[0][0]+"."}
-function history(){progress();const n=streak(),days=new Set(log.map(x=>day(x.t))),d=monday(Date.now());d.setDate(d.getDate()-28);
+function weight(){const w=load("weights",[]),kg=w.at(-1)?.kg??(+me?.weight||0),box=$("wbars"),out=$("forecast");box.hidden=!w.length;
+ if(w.length)bars(box,w.slice(-8).map(x=>[short(x.t),x.kg]),Math.min(...w.slice(-8).map(x=>x.kg))-2);
+ if(!kg){out.textContent="Add your weight to see an estimate.";return}
+ // about 3.8 METs for bodyweight training, 45s per set plus rest; 7700 kcal per kg is a rule of thumb
+ const sets=log.filter(x=>Date.now()-x.t<28*864e5).reduce((n,x)=>n+x.s,0),kcal=3.8*3.5*kg/200*sets*(.75+GOALS[goal].rest/60),loss=kcal/7700;
+ let text=sets?"Your workouts in the last 4 weeks burned about "+Math.round(kcal)+" kcal. At that pace, exercise alone could change your weight by "+(loss<.05?"less than 0.1":"about −"+loss.toFixed(1))+" kg over the next 4 weeks.":"Finish a workout to see an exercise estimate.";
+ const r=w.filter(x=>Date.now()-x.t<42*864e5),days=r.length>1?(r.at(-1).t-r[0].t)/864e5:0;
+ if(days>=14){const d=(r.at(-1).kg-r[0].kg)/days*28;text+=" Your weigh-ins show a change of "+(d>0?"+":"")+d.toFixed(1)+" kg per 4 weeks."}
+ out.textContent=text}
+function history(){progress();weight();const n=streak(),days=new Set(log.map(x=>day(x.t))),d=monday(Date.now());d.setDate(d.getDate()-28);
  $("streak").textContent=n?n+"-week streak":"Finish a workout to start a streak.";$("cal").innerHTML="";
  "MTWTFSS".split("").forEach(c=>el("span",c,$("cal")));
  for(let i=0;i<35;i++,d.setDate(d.getDate()+1)){const c=el("b",d.getDate(),$("cal"));if(days.has(day(d))){c.className="on";c.setAttribute("aria-label",day(d)+", workout done")}}}
@@ -239,12 +251,12 @@ $("keep").onclick=()=>{const seen=new Set(),rows=$("edit").value.split("\n").map
  if(!rows.length){$("msg").textContent="Add at least one exercise.";return}
  PLAN[cur]=rows;save("plan",PLAN);render();$("msg").textContent="Routine saved."};
 $("reset").onclick=()=>{PLAN[cur]=BASE[cur];save("plan",PLAN);render();$("msg").textContent="Original routine restored."};
-$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,plan:PLAN,pick,goal,me})],{type:"application/json"}));a.download="homefit-backup.json";a.click()};
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,plan:PLAN,pick,goal,me,weights:load("weights",[])})],{type:"application/json"}));a.download="homefit-backup.json";a.click()};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());
  if(!Array.isArray(x.log)||!["Push","Legs","Core"].every(k=>Array.isArray(x.plan?.[k])))throw 0;
  if(!confirm("Replace your current history and routines with this backup?"))return;
- save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);if(x.me)save("me",x.me);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a HomeFit backup."}finally{e.target.value=""}};
+ save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);if(x.me)save("me",x.me);if(x.weights)save("weights",x.weights);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a HomeFit backup."}finally{e.target.value=""}};
 let suggested;
 $("ask").onclick=async()=>{const aim=$("aim").value.trim(),out=$("answer");$("use").hidden=true;
  if(!aim){out.textContent="Write what you want first.";return}
@@ -266,6 +278,8 @@ $("savme").onclick=()=>{const bad=["height","weight"].find(k=>!$(k).validity.val
 $("skip").onclick=()=>{me={};save("me",me);fillMe()};
 fillMe();todays();rollover();view("today");render();$("landing").hidden=started;
 $("theme").onclick=()=>{const t=document.documentElement.dataset.theme=="light"?"dark":"light";save("theme",t);theme(t)};
-theme(load("theme","dark"));$("exsel").onchange=progress;soundIcon();
+theme(load("theme","dark"));$("exsel").onchange=progress;
+$("wsave").onclick=()=>{const i=$("wkg"),kg=+i.value;if(!kg||!i.validity.valid){$("msg").textContent="Enter a weight from 30 to 300 kg.";return}
+ const w=load("weights",[]).filter(x=>day(x.t)!=day(Date.now()));w.push({t:Date.now(),kg});save("weights",w);me={...me,weight:String(kg)};save("me",me);$("weight").value=kg;i.value="";weight();$("msg").textContent="Weight updated."};soundIcon();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
