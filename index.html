@@ -26,8 +26,13 @@ summary{cursor:pointer;font-weight:600;padding:12px 0}svg{width:100%;max-height:
 #rest,#msg{position:fixed;left:16px;right:16px;max-width:488px;margin:auto;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4;border-radius:16px;text-align:center}
 #rest{background:var(--done);font-size:1.3rem}#msg{background:var(--ink);color:var(--bg);padding:12px;font-weight:600}#msg:empty{display:none}
 [hidden]{display:none!important}@media(prefers-reduced-motion:reduce){button{transition:none}}
+:root[data-theme=light]{--bg:#f3f3f5;--card:#fff;--soft:#e8e8ec;--ink:#151517;--mute:#5c5c63;--blue:#d91c2b;color-scheme:light}
+.sets .on,.cal .on,#rest{color:#fff}h1{flex:1}header img{border-radius:14px}
+#theme{width:48px;padding:12px;background:var(--card)}#theme svg{width:24px;height:24px;stroke-width:2;display:block}
+:root[data-theme=light] #level:has(h2){background-color:#070707;color:#fff;padding:170px 12px 4px}
+.play{width:100%;display:flex;gap:8px;align-items:center;justify-content:center}.play .g{width:20px;height:20px;stroke:currentColor;stroke-width:2}
 </style></head><body><main>
-<header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1></header>
+<header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1><button id="theme"></button></header>
 <div id="today" class="view"><section id="level"></section><p id="stats"></p><nav id="tabs" class="seg" aria-label="Routine"></nav><div id="list"></div><button id="finish">Finish workout</button></div>
 <div id="planv" class="view"><nav id="goals" class="seg" aria-label="Your goal"></nav><section id="plan"></section><section><details class="card"><summary>Not sure? Ask AI for a goal</summary><div>
 <label>What do you want from your workouts?<textarea id="aim" rows="3" maxlength="400" placeholder="e.g. I want stronger arms and more energy"></textarea></label>
@@ -69,13 +74,17 @@ const A={
 "Bird dog":["48,62 62,70 115,70 62,90 62,110 115,110 145,110 62,90 62,110 115,110 145,110","48,62 62,70 115,70 38,66 14,62 145,70 175,68 62,90 62,110 115,110 145,110","Reach opposite arm and leg long without twisting your hips. Switch."],
 "Side plank":["45,62 58,72 108,100 58,108 80,110 138,105 170,110","45,54 58,64 108,82 58,108 80,110 138,96 170,110","Elbow under shoulder. Lift hips into a straight line and hold. Do both sides."],
 "Superman":["45,102 60,104 110,106 40,106 20,108 140,107 170,108","47,82 60,90 110,106 40,85 20,80 140,100 170,88","Lie face down. Lift arms, chest and legs a little, pause, lower."]};
+const glyph=d=>`<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+function theme(t){const light=t=="light";document.documentElement.dataset.theme=light?"light":"dark";
+ document.querySelector('meta[name="theme-color"]').content=light?"#f3f3f5":"#070707";
+ const b=document.getElementById("theme");b.setAttribute("aria-label",light?"Switch to dark mode":"Switch to light mode");
+ b.innerHTML=glyph(light?"M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z":"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2")}
 function demo(name){const p=A[name].slice(0,2).map(x=>x.split(" "));
  const d=q=>{let o=`M${q[1]}L${q[2]}L${q[5]}L${q[6]}M${q[1]}L${q[3]}L${q[4]}`;if(q[7])o+=`M${q[2]}L${q[9]}L${q[10]}M${q[1]}L${q[7]}L${q[8]}`;return o};
- const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
- const an=(attr,a,b)=>still?"":`<animate attributeName="${attr}" values="${a};${b};${a}" dur="3s" repeatCount="indefinite"/>`;
+ const an=(attr,a,b)=>`<animate attributeName="${attr}" values="${a};${b};${a}" dur="3s" repeatCount="indefinite"/>`;
  const [x,y]=p[0][0].split(","),[u,v]=p[1][0].split(",");
  return `<svg viewBox="0 0 200 120" role="img" aria-label="${name} demonstration"><path class="floor" d="M5,114H195"/><path d="${d(p[0])}">${an("d",d(p[0]),d(p[1]))}</path><circle cx="${x}" cy="${y}" r="8">${an("cx",x,u)}${an("cy",y,v)}</circle></svg>`}
-const open=new Set();
+const open=new Set(),playing=new Set();
 
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -121,7 +130,10 @@ function render(){
   const inp=el("input","",el("label",(timed?"Seconds":"Reps")+" for your next set ",s));inp.type="number";inp.min=1;inp.style.width="5em";inp.value=typed[key]??prev?.at(-1)??lo;inp.oninput=()=>typed[key]=inp.value;
   if(timed){const h=el("button","Start hold timer",el("div","",s));h.parentNode.className="row";h.onclick=()=>countdown(+inp.value||lo,"Hold")}
   if(Object.hasOwn(A,base)){const det=el("details","",s);el("summary","How to do it",det);
-   const show=()=>{if(det.children.length<2){det.insertAdjacentHTML("beforeend",demo(base));el("p",(name==base?"":"The animation shows standard "+base.toLowerCase()+". Use it as a guide for this version. ")+A[base][2],det)}};
+   const show=()=>{if(!det.querySelector("svg")){det.insertAdjacentHTML("beforeend",demo(base));
+    const svg=det.querySelector("svg"),btn=el("button","",det);btn.className="play";
+    const set=on=>{on?(playing.add(base),svg.unpauseAnimations?.()):(playing.delete(base),svg.pauseAnimations?.());btn.textContent=on?"Pause":"Play";btn.insertAdjacentHTML("afterbegin",glyph(on?"M8 5v14M16 5v14":"M8 5l11 7-11 7z"))};
+    set(playing.has(base));btn.onclick=()=>set(!playing.has(base));el("p",(name==base?"":"The animation shows standard "+base.toLowerCase()+". Use it as a guide for this version. ")+A[base][2],det)}};
    det.ontoggle=()=>{det.open?(open.add(base),show()):open.delete(base)};if(open.has(base)){det.open=true;show()}}
   const row=el("div","",s);row.className="sets";
   for(let i=1;i<=SETS;i++){const k=key+i,b=el("button",done[k]?"✓"+done[k]:i,row);b.className=done[k]?"on":"";b.setAttribute("aria-label","Set "+i+(done[k]?", "+done[k]+" "+unit:""));b.setAttribute("aria-pressed",!!done[k]);
@@ -166,5 +178,7 @@ function view(v){document.querySelectorAll(".view").forEach(e=>e.hidden=e.id!=v)
 document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>view(b.dataset.v));
 new MutationObserver(()=>{clearTimeout(view.t);view.t=setTimeout(()=>$("msg").textContent="",3000)}).observe($("msg"),{childList:true});
 view("today");render();
+$("theme").onclick=()=>{const t=document.documentElement.dataset.theme=="light"?"dark":"light";save("theme",t);theme(t)};
+theme(load("theme","dark"));
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
