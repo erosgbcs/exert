@@ -47,12 +47,26 @@ body.guided header{display:none}body.guided main{min-height:100dvh;display:flex;
 #summary section{background:none}#summary button{margin-top:8px}.adj{display:flex;gap:8px;margin-bottom:10px}.adj button{flex:1}
 h3{font-size:1rem;margin:18px 0 8px}.totals{display:flex;gap:8px;margin-top:10px;text-align:center}.totals div{flex:1;background:var(--soft);border-radius:12px;padding:10px 4px;color:var(--mute)}.totals b{display:block;font-size:1.8rem;color:var(--ink)}
 .bars{display:flex;gap:6px;height:130px;margin-top:8px}.bars div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:.75rem;color:var(--mute)}.bars i{background:var(--blue);border-radius:6px 6px 0 0;min-height:2px}
+#landing h3{font-size:1.1rem;margin:0}#landing .more{max-width:640px;margin:40px auto 0}#landing .more>h2{margin:32px 0 12px;font-size:2rem}
+#landing ol{padding-left:22px;margin:0}#landing li{margin-bottom:14px}#landing li::marker{color:var(--blue);font-weight:800}#landing li p,#landing dd{margin:2px 0 0;color:var(--mute)}
+#landing dt{font-weight:600}#landing dd{margin-bottom:16px}#landing footer{text-align:center;border-top:1px solid var(--soft);margin-top:32px;padding:24px 0 env(safe-area-inset-bottom)}
+#landing footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#landing footer a{color:var(--ink);background:var(--soft);border-radius:14px;padding:12px 16px;text-decoration:none;font-weight:600}
 </style><link rel="stylesheet" href="tw.css"></head><body><div id="onboard" class="fixed inset-0 z-50 overflow-y-auto flex flex-col" role="dialog" aria-modal="true" aria-label="Set up HomeFit" hidden><div id="slot" class="mx-auto my-auto w-full max-w-md p-5"><p id="stepn"></p><div id="gs"><h2>What's your goal?</h2><div id="gopts"></div></div><section id="me"><h2>About you</h2><p>Optional. Saved on this device.</p>
 <label>Biological sex <select id="sex"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select></label>
 <label>Height in cm <input id="height" type="number" inputmode="decimal" min="100" max="250" step="any"></label>
 <label>Weight in kg <input id="weight" type="number" inputmode="decimal" min="30" max="300" step="any"></label>
 <div class="row"><button id="savme" class="primary">Save details</button><button id="skip">Skip</button></div></section><button id="prev">Back</button></div></div>
-<div id="landing" class="fixed inset-0 overflow-y-auto" hidden><div class="mx-auto max-w-5xl p-6"><div class="grid gap-6 md:grid-cols-2 items-center text-center md:text-left"><img src="logo.svg" alt="HomeFit" class="mx-auto w-full max-w-sm"><div><h1>Train at home. Track every set.</h1><p>Pick your level and follow a workout that fits your week.</p><button id="go" class="primary w-full md:w-auto">Get started</button></div></div><div class="grid gap-3 md:grid-cols-3 mt-6"><section><h2>Guided workouts</h2><p>One exercise at a time, with rest timers and how-to animations.</p></section><section><h2>See your progress</h2><p>Reps, streaks and a calendar, saved on your device.</p></section><section><h2>No gym needed</h2><p>Bodyweight routines for three levels, with dumbbell options.</p></section></div></div></div>
+<div id="landing" class="fixed inset-0 overflow-y-auto" hidden><div class="mx-auto max-w-5xl p-6"><div class="grid gap-6 md:grid-cols-2 items-center text-center md:text-left"><img src="logo.svg" alt="HomeFit" class="mx-auto w-full max-w-sm"><div><h1>Train at home. Track every set.</h1><p>Pick your level and follow a workout that fits your week.</p><button id="go" class="primary w-full md:w-auto">Get started</button></div></div><div class="grid gap-3 md:grid-cols-3 mt-6"><section><h2>Guided workouts</h2><p>One exercise at a time, with rest timers and how-to animations.</p></section><section><h2>See your progress</h2><p>Reps, streaks and a calendar, saved on your device.</p></section><section><h2>No gym needed</h2><p>Bodyweight routines for three levels, with dumbbell options.</p></section></div><div class="more"><h2>How it works</h2><ol>
+<li><h3>Set your level and goal</h3><p>Beginner to advanced. Build muscle, lose fat, or start out and learn good form.</p></li>
+<li><h3>Follow your routine</h3><p>Guided mode shows one exercise at a time and times your rest.</p></li>
+<li><h3>Save the workout</h3><p>Your reps, streak and calendar update for next time.</p></li></ol>
+<h2>Make it yours</h2><section><p>Switch to easier, harder or dumbbell versions, edit any routine, choose light or dark mode, and turn sound on or off.</p><p>Log your weight, check your best sets, and save a backup of your history.</p></section>
+<h2>Questions</h2><dl>
+<dt>Do I need equipment?</dt><dd>No. Routines use your body weight, and dumbbells are optional.</dd>
+<dt>Where is my data kept?</dt><dd>Workouts are saved on this device. If you ask AI for a goal, what you enter for that request is sent to Google Gemini or Groq.</dd>
+<dt>Can I use it offline?</dt><dd>Yes, after your first visit. You can also add it to your home screen. AI suggestions need a connection.</dd></dl>
+<button id="go2" class="primary w-full">Get started</button>
+<footer><h2>Developed by Gabriel Agsamosam</h2><p>@erosgbcs</p><nav aria-label="Developer links"><a href="https://gabrielagsamosam.me" target="_blank" rel="noopener noreferrer">Portfolio</a><a href="https://github.com/erosgbcs" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.facebook.com/erosgbcs" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.instagram.com/erosgbcs" target="_blank" rel="noopener noreferrer">Instagram</a></nav></footer></div></div></div>
 <div id="summary" class="fixed inset-0 overflow-y-auto flex" role="dialog" aria-modal="true" aria-label="Workout summary" hidden><section class="m-auto w-full max-w-md text-center"><h2>Workout saved</h2><div id="sumtext"></div><p id="nextday"></p><p id="how"></p><button id="inst" class="w-full" hidden>Add to home screen</button><button id="close" class="primary w-full">Done</button></section></div>
 <main>
 <header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1><button id="snd" class="hb"></button><button id="theme"></button></header>
@@ -245,7 +259,7 @@ $("prev").onclick=()=>{if(picking){asking=true;askLevel()}else{picking=true;flow
 $("use").addEventListener("click",()=>{if(picking&&!me)goalDone()});
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e});$("inst").onclick=()=>{ip?.prompt();ip=null;$("inst").hidden=true};
 $("snd").onclick=()=>{sound=!sound;save("sound",sound);soundIcon();play([880])};
-$("go").onclick=()=>{started=true;save("started",true);$("landing").hidden=true;flow();enter()};
+$("go").onclick=()=>{started=true;save("started",true);$("landing").hidden=true;flow();enter()};$("go2").onclick=$("go").onclick;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){rollover();render()}});
 $("keep").onclick=()=>{const seen=new Set(),rows=$("edit").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(([n])=>n&&!seen.has(n)&&seen.add(n)).map(([n,r])=>[n,r||"8–12 reps"]);
  if(!rows.length){$("msg").textContent="Add at least one exercise.";return}
