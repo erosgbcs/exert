@@ -17,16 +17,23 @@ section{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10p
 #rest{position:fixed;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:var(--done);color:#fff;font-weight:700;font-size:1.3rem;text-align:center;border-radius:0}
 [hidden]{display:none}
 summary{cursor:pointer;font-weight:600;color:var(--blue);padding:10px 0}svg{width:100%;max-height:180px;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:8px;padding:8px;max-width:100%}
+label{display:block;margin-bottom:10px}textarea{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row button{flex:1;padding:0 10px}
+.sets{flex-wrap:wrap}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:10px 0}.cal b{padding:6px 0;border-radius:6px;font-weight:400;background:var(--bg)}.cal .on{background:var(--done);color:#fff}
 .floor{stroke:var(--mute);stroke-width:2}details p{margin:4px 0 12px}#goals{flex-wrap:wrap}
 </style></head><body><main>
 <h1>Home Gym</h1><p id="stats"></p><nav id="goals" aria-label="Your goal"></nav><section id="plan"></section><nav id="tabs"></nav><div id="list"></div>
-<button id="finish">Finish workout</button><p id="msg" role="status"></p><div id="hist"></div>
+<button id="finish">Finish workout</button><p id="msg" role="status"></p><section><h2>History</h2><p id="streak"></p><div id="cal" class="cal"></div><div id="hist"></div><div class="row"><button id="exp">Save backup</button><button id="imp">Restore backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></section>
+<details><summary>Edit this routine</summary><p>One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details>
 </main><button id="rest" hidden></button>
 <script>
 // Edit your routines here: [name, reps]
 const PLAN={Push:[["Push-ups","8–12 reps"],["Pike push-ups","6–10 reps"],["Chair dips","8–12 reps"],["Plank","30–45 sec"]],
 Legs:[["Squats","12–20 reps"],["Reverse lunges","8–12 per leg"],["Glute bridges","12–15 reps"],["Calf raises","15–20 reps"]],
 Core:[["Dead bug","8 per side"],["Bird dog","8 per side"],["Side plank","20–30 sec per side"],["Superman","10–12 reps"]]};
+const BASE=JSON.parse(JSON.stringify(PLAN));
+// Easier, harder and dumbbell versions
+const ALT={"Push-ups":["Knee push-ups","Decline push-ups","Dumbbell floor press"],"Pike push-ups":["Incline pike push-ups","Elevated pike push-ups","Dumbbell shoulder press"],"Chair dips":["Bent-knee chair dips","Straight-leg chair dips","Dumbbell triceps extension"],"Plank":["Knee plank","Plank with shoulder taps"],"Squats":["Box squats","Jump squats","Dumbbell goblet squat"],"Reverse lunges":["Supported reverse lunges","Deficit reverse lunges","Dumbbell reverse lunges"],"Glute bridges":["Short-range glute bridges","Single-leg glute bridges","Dumbbell glute bridges"],"Calf raises":["Seated calf raises","Single-leg calf raises","Dumbbell calf raises"],"Dead bug":["Dead bug, legs only","Dead bug with pause"],"Bird dog":["Bird dog, legs only","Bird dog with pause"],"Side plank":["Knee side plank","Side plank with leg lift"],"Superman":["Alternating superman","Superman with pause"]};
 const $=id=>document.getElementById(id);
 const GOALS={muscle:{t:"Build muscle",sets:4,rest:75,days:{Mon:"Push",Tue:"Legs",Thu:"Push",Fri:"Legs",Sat:"Core"},tip:"Aim for the top of each rep range, lower slowly, and stop 1–3 reps short of failure. When it gets easy, pick a harder version."},
 fat:{t:"Lose fat",sets:3,rest:30,days:{Mon:"Legs",Tue:"Push",Thu:"Core",Sat:"Legs"},tip:"Keep rests short and walk on other days. Fat loss depends mostly on what you eat."},
@@ -52,13 +59,23 @@ function demo(name){const p=A[name].slice(0,2).map(x=>x.split(" "));
  const [x,y]=p[0][0].split(","),[u,v]=p[1][0].split(",");
  return `<svg viewBox="0 0 200 120" role="img" aria-label="${name} demonstration"><path class="floor" d="M5,114H195"/><path d="${d(p[0])}">${an("d",d(p[0]),d(p[1]))}</path><circle cx="${x}" cy="${y}" r="8">${an("cx",x,u)}${an("cy",y,v)}</circle></svg>`}
 const open=new Set();
-let goal=load("goal","fit"),G,SETS,REST;
+
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let goal=load("goal","fit"),G,SETS,REST;
 let cur=load("cur","Push"),done=load("done",{}),log=load("log",[]),timer;
+Object.assign(PLAN,load("plan",{}));
+let pick=load("pick",{});
 if(!PLAN[cur])cur="Push";
 if(!GOALS[goal])goal="fit";
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+const typed={},day=t=>new Date(t).toDateString();
+const monday=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
+function streak(){const w=new Set(log.map(x=>day(monday(x.t)))),d=monday(Date.now());if(!w.has(day(d)))d.setDate(d.getDate()-7);let n=0;while(w.has(day(d))){n++;d.setDate(d.getDate()-7)}return n}
+function history(){const n=streak(),days=new Set(log.map(x=>day(x.t))),d=monday(Date.now());d.setDate(d.getDate()-28);
+ $("streak").textContent=n?n+"-week streak":"Finish a workout to start a streak.";$("cal").innerHTML="";
+ "MTWTFSS".split("").forEach(c=>el("span",c,$("cal")));
+ for(let i=0;i<35;i++,d.setDate(d.getDate()+1)){const c=el("b",d.getDate(),$("cal"));if(days.has(day(d))){c.className="on";c.setAttribute("aria-label",day(d)+", workout done")}}}
 function render(){
  $("goals").innerHTML=$("plan").innerHTML=$("tabs").innerHTML=$("list").innerHTML=$("hist").innerHTML="";
  G=GOALS[goal];SETS=G.sets;REST=G.rest;
@@ -69,25 +86,46 @@ function render(){
  el("p","Today: "+(G.days[today]||"rest day")+". "+SETS+" sets, "+REST+"s rest.",$("plan"));
  el("p",G.tip+" Stop if you feel sharp pain.",$("plan"));
  for(const n in PLAN){const b=el("button",n,$("tabs"));b.className=n==cur?"on":"";b.onclick=()=>{cur=n;save("cur",n);render()}}
- PLAN[cur].forEach(([name,reps])=>{const s=el("section","",$("list"));el("h2",name,s);el("p",reps,s);
-  const det=el("details","",s);el("summary","How to do it",det);
-  const show=()=>{if(det.children.length<2){det.insertAdjacentHTML("beforeend",demo(name));el("p",A[name][2],det)}};
-  det.ontoggle=()=>{det.open?(open.add(name),show()):open.delete(name)};if(open.has(name)){det.open=true;show()}
+ PLAN[cur].forEach(([base,range])=>{const s=el("section","",$("list")),name=pick[base]||base,timed=/sec/i.test(range),unit=timed?"seconds":"reps";
+  const n=range.match(/\d+/g)||["10"],lo=+n[0],hi=+(n[1]||n[0]),key=cur+name;
+  el("h2",name,s);el("p",range,s);
+  if(Object.hasOwn(ALT,base)){const sel=el("select","",el("label","Version ",s));[base,...ALT[base]].forEach((v,i)=>{const o=el("option",v+["",", easier",", harder",", dumbbells"][i],sel);o.value=v});sel.value=name;sel.onchange=()=>{pick[base]=sel.value;save("pick",pick);render()}}
+  const prev=[...log].reverse().find(x=>x.d?.[name])?.d[name];
+  if(prev)el("p","Last time: "+prev.join(", ")+" "+unit+(prev.every(v=>v>=hi)?". You hit the top, so try a harder version.":". Try to beat it."),s);
+  const inp=el("input","",el("label",(timed?"Seconds":"Reps")+" for your next set ",s));inp.type="number";inp.min=1;inp.style.width="5em";inp.value=typed[key]??prev?.at(-1)??lo;inp.oninput=()=>typed[key]=inp.value;
+  if(timed){const h=el("button","Start hold timer",el("div","",s));h.parentNode.className="row";h.onclick=()=>countdown(+inp.value||lo,"Hold")}
+  if(name==base&&Object.hasOwn(A,base)){const det=el("details","",s);el("summary","How to do it",det);
+   const show=()=>{if(det.children.length<2){det.insertAdjacentHTML("beforeend",demo(base));el("p",A[base][2],det)}};
+   det.ontoggle=()=>{det.open?(open.add(base),show()):open.delete(base)};if(open.has(base)){det.open=true;show()}}
   const row=el("div","",s);row.className="sets";
-  for(let i=1;i<=SETS;i++){const k=cur+name+i,b=el("button",i,row);b.className=done[k]?"on":"";b.setAttribute("aria-pressed",!!done[k]);
-   b.onclick=()=>{done[k]=!done[k];save("done",done);if(done[k])rest();render()}}});
+  for(let i=1;i<=SETS;i++){const k=key+i,b=el("button",done[k]?"✓"+done[k]:i,row);b.className=done[k]?"on":"";b.setAttribute("aria-label","Set "+i+(done[k]?", "+done[k]+" "+unit:""));b.setAttribute("aria-pressed",!!done[k]);
+   b.onclick=()=>{if(done[k])delete done[k];else{done[k]=Math.max(1,Math.round(+inp.value)||lo);countdown(REST,"Rest")}save("done",done);render()}}});
+ $("edit").value=PLAN[cur].map(x=>x.join(" | ")).join("\n");history();
  const week=log.filter(x=>Date.now()-x.t<6048e5).length;
  $("stats").textContent=week+" of "+Object.keys(G.days).length+" workouts in the last 7 days";
  log.slice(-5).reverse().forEach(x=>el("p",x.n+", "+new Date(x.t).toLocaleDateString()+", "+x.s+" sets",$("hist")));
 }
-function rest(){clearInterval(timer);const end=Date.now()+REST*1000,r=$("rest");r.hidden=false;
- const tick=()=>{const s=Math.ceil((end-Date.now())/1000);r.textContent="Rest "+s+"s (tap to skip)";if(s<=0){stop();navigator.vibrate?.(300)}};
+let ac;
+function beep(){try{const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start();o.stop(ac.currentTime+.4)}catch{}}
+function countdown(sec,label){clearInterval(timer);try{ac??=new AudioContext();ac.resume()}catch{}
+ const end=Date.now()+sec*1000,r=$("rest");r.hidden=false;
+ const tick=()=>{const s=Math.ceil((end-Date.now())/1000);r.textContent=label+" "+s+"s (tap to stop)";if(s<=0){stop();beep();navigator.vibrate?.(300)}};
  tick();timer=setInterval(tick,250)}
 function stop(){clearInterval(timer);$("rest").hidden=true}
 $("rest").onclick=stop;
-$("finish").onclick=()=>{const keys=PLAN[cur].flatMap(([n])=>Array.from({length:SETS},(_,i)=>cur+n+(i+1))),s=keys.filter(k=>done[k]).length;
+$("finish").onclick=()=>{const d={};let s=0;PLAN[cur].forEach(([base])=>{const name=pick[base]||base;for(let i=1;i<=SETS;i++){const k=cur+name+i;if(done[k]){(d[name]??=[]).push(+done[k]);delete done[k];s++}}});
  if(!s){$("msg").textContent="Tap at least one set first.";return}
- log.push({n:cur,t:Date.now(),s});save("log",log);keys.forEach(k=>delete done[k]);save("done",done);stop();render();$("msg").textContent="Workout saved."};
+ log.push({n:cur,t:Date.now(),s,d});save("log",log);save("done",done);stop();render();$("msg").textContent="Workout saved."};
+$("keep").onclick=()=>{const seen=new Set(),rows=$("edit").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(([n])=>n&&!seen.has(n)&&seen.add(n)).map(([n,r])=>[n,r||"8–12 reps"]);
+ if(!rows.length){$("msg").textContent="Add at least one exercise.";return}
+ PLAN[cur]=rows;save("plan",PLAN);render();$("msg").textContent="Routine saved."};
+$("reset").onclick=()=>{PLAN[cur]=BASE[cur];save("plan",PLAN);render();$("msg").textContent="Original routine restored."};
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,plan:PLAN,pick,goal})],{type:"application/json"}));a.download="home-gym-backup.json";a.click()};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());
+ if(!Array.isArray(x.log)||!Object.keys(BASE).every(k=>Array.isArray(x.plan?.[k])))throw 0;
+ if(!confirm("Replace your current history and routines with this backup?"))return;
+ save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a Home Gym backup."}finally{e.target.value=""}};
 render();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
