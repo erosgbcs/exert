@@ -31,14 +31,20 @@ summary{cursor:pointer;font-weight:600;padding:12px 0}svg{width:100%;max-height:
 #theme{width:48px;padding:12px;background:var(--card)}#theme svg{width:24px;height:24px;stroke-width:2;display:block}
 :root[data-theme=light] #level:has(h2){background-color:#070707;color:#fff;padding:170px 12px 4px}
 .play{width:100%;display:flex;gap:8px;align-items:center;justify-content:center}.play .g{width:20px;height:20px;stroke:currentColor;stroke-width:2}
-#level:has(h2)~#me{display:none}#mebox{padding:0 16px}#mebox #me{padding:0}#mebox h2,#mebox #skip{display:none}
-</style></head><body><main>
-<header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1><button id="theme"></button></header>
-<div id="today" class="view"><section id="level"></section><section id="me"><h2>About you</h2><p>Optional. Saved on this device.</p>
+#onboard{background:var(--bg)}#msg{z-index:60}#onboard #me{background:none;padding:0}#onboard #me h2{font-size:2.4rem}#onboard #me label{margin-bottom:18px}#me input,#me select{display:block;width:100%;min-height:54px;margin-top:6px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}@keyframes pop{50%{transform:scale(1.22)}}
+.enter>*,.enter #list>section,#slot>.in,details[open]>:not(summary),#rest,#msg{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
+.enter>:nth-child(2),.enter #list>:nth-child(2){animation-delay:.06s}.enter>:nth-child(3),.enter #list>:nth-child(3){animation-delay:.12s}.enter>:nth-child(n+4),.enter #list>:nth-child(n+4){animation-delay:.18s}
+.pop{animation:pop .35s ease}body,section,button,#tabbar{transition:background-color .3s,color .3s,transform .15s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}#mebox{padding:0 16px}#mebox #me{padding:0}#mebox h2,#mebox #skip{display:none}
+</style><link rel="stylesheet" href="tw.css"></head><body><div id="onboard" class="fixed inset-0 z-50 overflow-y-auto flex flex-col" role="dialog" aria-modal="true" aria-label="Set up HomeFit" hidden><div id="slot" class="mx-auto my-auto w-full max-w-md p-5"><section id="me"><h2>About you</h2><p>Optional. Saved on this device.</p>
 <label>Biological sex <select id="sex"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select></label>
 <label>Height in cm <input id="height" type="number" inputmode="decimal" min="100" max="250" step="any"></label>
 <label>Weight in kg <input id="weight" type="number" inputmode="decimal" min="30" max="300" step="any"></label>
-<div class="row"><button id="savme" class="primary">Save details</button><button id="skip">Skip</button></div></section><p id="stats"></p><nav id="tabs" class="seg" aria-label="Routine"></nav><div id="list"></div><button id="finish">Finish workout</button></div>
+<div class="row"><button id="savme" class="primary">Save details</button><button id="skip">Skip</button></div></section></div></div>
+<main>
+<header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1><button id="theme"></button></header>
+<div id="today" class="view"><section id="level"></section><p id="stats"></p><nav id="tabs" class="seg" aria-label="Routine"></nav><div id="list"></div><button id="finish">Finish workout</button></div>
 <div id="planv" class="view"><details id="mebox"><summary>Your details</summary></details><nav id="goals" class="seg" aria-label="Your goal"></nav><section id="plan"></section><section><details class="card"><summary>Not sure? Ask AI for a goal</summary><div>
 <label>What do you want from your workouts?<textarea id="aim" rows="3" maxlength="400" placeholder="e.g. I want stronger arms and more energy"></textarea></label>
 <label>Days you can train each week <select id="days"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
@@ -90,7 +96,7 @@ function demo(name){const p=A[name].slice(0,2).map(x=>x.split(" "));
  const an=(attr,a,b)=>`<animate attributeName="${attr}" values="${a};${b};${a}" dur="3s" repeatCount="indefinite"/>`;
  const [x,y]=p[0][0].split(","),[u,v]=p[1][0].split(",");
  return `<svg viewBox="0 0 200 120" role="img" aria-label="${name} demonstration"><path class="floor" d="M5,114H195"/><path d="${d(p[0])}">${an("d",d(p[0]),d(p[1]))}</path><circle cx="${x}" cy="${y}" r="8">${an("cx",x,u)}${an("cy",y,v)}</circle></svg>`}
-const open=new Set(),playing=new Set();
+let popped;const open=new Set(),playing=new Set();
 
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -98,7 +104,7 @@ let goal=load("goal","fit"),G,SETS,REST;
 let cur=load("cur","Push"),done=load("done",{}),log=load("log",[]),timer;
 // keep only routines the user really edited, so unedited ones get the new exercises
 for(const [k,v] of Object.entries(load("plan",{})))if(BASE[k]&&![4,8].some(n=>JSON.stringify(v)==JSON.stringify(BASE[k].slice(0,n))))PLAN[k]=v;
-let pick=load("pick",{});
+let pick=load("pick",{}),me=load("me",null);
 if(!PLAN[cur])cur="Push";
 if(!GOALS[goal])goal="fit";
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
@@ -106,10 +112,17 @@ const typed={};let level=load("level",null),asking=!LEVELS[level];
 const lv=()=>LEVELS[level]||LEVELS.beginner;
 const shown=()=>JSON.stringify(PLAN[cur])==JSON.stringify(BASE[cur])?PLAN[cur].slice(0,lv().count):PLAN[cur];
 const nameOf=b=>pick[b]||ALT[b]?.[lv().alt]||b;
+function flow(){const step=asking?"level":typeof me!="undefined"&&!me?"me":"",box=$("onboard"),a=$("level"),b=$("me"),slot=$("slot");
+ if(step=="level")slot.append(a);else $("today").prepend(a);
+ if(me)$("mebox").append(b);else slot.append(b);
+ b.hidden=step=="level";b.classList.toggle("in",step=="me");a.classList.toggle("in",step=="level");
+ const was=!box.hidden;box.hidden=!step;document.querySelector("main").inert=$("tabbar").inert=!!step;if(was&&!step)enter()}
+function enter(){const v=document.querySelector(".view:not([hidden])");v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter");clearTimeout(enter.t);enter.t=setTimeout(()=>v.classList.remove("enter"),800)}
 function askLevel(){const box=$("level");box.innerHTML="";
- if(!asking){const b=el("button","Level: "+lv().t+" (change)",box);b.style.width="100%";b.onclick=()=>{asking=true;askLevel()};return}
+ if(!asking){const b=el("button","Level: "+lv().t+" (change)",box);b.style.width="100%";b.onclick=()=>{asking=true;askLevel()};flow();return}
  el("h2","What's your fitness level?",box);
- for(const k in LEVELS){const b=el("button",LEVELS[k].t+": "+LEVELS[k].d,el("div","",box));b.parentNode.className="row";b.style.background="var(--bg)";b.onclick=()=>{level=k;asking=false;pick={};save("pick",pick);save("level",k);render()}}}
+ for(const k in LEVELS){const b=el("button",LEVELS[k].t+": "+LEVELS[k].d,el("div","",box));b.parentNode.className="row";b.style.background="var(--bg)";b.onclick=()=>{level=k;asking=false;pick={};save("pick",pick);save("level",k);render()}}
+ flow()}
 const day=t=>new Date(t).toDateString();
 const monday=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 function streak(){const w=new Set(log.map(x=>day(monday(x.t)))),d=monday(Date.now());if(!w.has(day(d)))d.setDate(d.getDate()-7);let n=0;while(w.has(day(d))){n++;d.setDate(d.getDate()-7)}return n}
@@ -126,7 +139,7 @@ function render(){
  el("p",Object.entries(G.days).map(([d,n])=>d+": "+n).join(", ")+". Other days: rest.",$("plan"));
  el("p","Today: "+(G.days[today]||"rest day")+". "+SETS+" sets, "+REST+"s rest.",$("plan"));
  el("p",G.tip+" Stop if you feel sharp pain.",$("plan"));
- for(const n in PLAN){const b=el("button",n,$("tabs"));b.className=n==cur?"on":"";b.onclick=()=>{cur=n;save("cur",n);render()}}
+ for(const n in PLAN){const b=el("button",n,$("tabs"));b.className=n==cur?"on":"";b.onclick=()=>{cur=n;save("cur",n);render();enter()}}
  shown().forEach(([base,range])=>{const s=el("section","",$("list")),name=nameOf(base),timed=/sec/i.test(range),unit=timed?"seconds":"reps";
   const n=range.match(/\d+/g)||["10"],lo=+n[0],hi=+(n[1]||n[0]),key=cur+name;
   el("h2",name,s);el("p",range,s);
@@ -142,8 +155,8 @@ function render(){
     set(playing.has(base));btn.onclick=()=>set(!playing.has(base));el("p",(name==base?"":"The animation shows standard "+base.toLowerCase()+". Use it as a guide for this version. ")+A[base][2],det)}};
    det.ontoggle=()=>{det.open?(open.add(base),show()):open.delete(base)};if(open.has(base)){det.open=true;show()}}
   const row=el("div","",s);row.className="sets";
-  for(let i=1;i<=SETS;i++){const k=key+i,b=el("button",done[k]?"✓"+done[k]:i,row);b.className=done[k]?"on":"";b.setAttribute("aria-label","Set "+i+(done[k]?", "+done[k]+" "+unit:""));b.setAttribute("aria-pressed",!!done[k]);
-   b.onclick=()=>{if(done[k])delete done[k];else{done[k]=Math.max(1,Math.round(+inp.value)||lo);countdown(REST,"Rest")}save("done",done);render()}}});
+  for(let i=1;i<=SETS;i++){const k=key+i,b=el("button",done[k]?"✓"+done[k]:i,row);b.className=done[k]?"on":"";if(k===popped){b.classList.add("pop");popped=null}b.setAttribute("aria-label","Set "+i+(done[k]?", "+done[k]+" "+unit:""));b.setAttribute("aria-pressed",!!done[k]);
+   b.onclick=()=>{if(done[k])delete done[k];else{done[k]=Math.max(1,Math.round(+inp.value)||lo);countdown(REST,"Rest");popped=k}save("done",done);render()}}});
  $("edit").value=PLAN[cur].map(x=>x.join(" | ")).join("\n");history();
  const week=log.filter(x=>Date.now()-x.t<6048e5).length;
  $("stats").textContent=week+" of "+Object.keys(G.days).length+" workouts in the last 7 days";
@@ -180,12 +193,11 @@ $("ask").onclick=async()=>{const aim=$("aim").value.trim(),out=$("answer");$("us
  catch{out.textContent="Couldn't get a recommendation. Check your connection and try again, or pick a goal above."}
  $("ask").disabled=false};
 $("use").onclick=()=>{goal=suggested;save("goal",goal);render();$("use").hidden=true;$("answer").textContent="Goal updated."};
-function view(v){document.querySelectorAll(".view").forEach(e=>e.hidden=e.id!=v);document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.v==v;b.className=on?"on":"";b.setAttribute("aria-current",on?"page":"false")});$("msg").textContent="";scrollTo(0,0)}
+function view(v){document.querySelectorAll(".view").forEach(e=>e.hidden=e.id!=v);document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.v==v;b.className=on?"on":"";b.setAttribute("aria-current",on?"page":"false")});$("msg").textContent="";scrollTo(0,0);enter()}
 document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>view(b.dataset.v));
 new MutationObserver(()=>{clearTimeout(view.t);view.t=setTimeout(()=>$("msg").textContent="",3000)}).observe($("msg"),{childList:true});
-let me=load("me",null);
 const FIELDS=["sex","height","weight"];
-function fillMe(){FIELDS.forEach(k=>$(k).value=me?.[k]??"");if(me)$("mebox").append($("me"))}
+function fillMe(){FIELDS.forEach(k=>$(k).value=me?.[k]??"");flow()}
 $("savme").onclick=()=>{const bad=["height","weight"].find(k=>!$(k).validity.valid);
  if(bad){$("msg").textContent=bad=="height"?"Enter a height from 100 to 250 cm.":"Enter a weight from 30 to 300 kg.";return}
  me=Object.fromEntries(FIELDS.map(k=>[k,$(k).value]));save("me",me);fillMe();$("msg").textContent="Details saved."};
