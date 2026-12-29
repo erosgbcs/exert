@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Home Gym</title><meta name="theme-color" content="#1b4fa0">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<title>HomeFit</title><meta name="theme-color" content="#070707">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
 :root{--bg:#eceef0;--card:#fff;--ink:#17191c;--mute:#5d636b;--blue:#1b4fa0;--done:#1f7a46;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#17191c;--card:#23272c;--ink:#f1f2f3;--mute:#a3a9b1;--blue:#3d74cc;--done:#2f9e60}}
@@ -20,9 +20,10 @@ summary{cursor:pointer;font-weight:600;color:var(--blue);padding:10px 0}svg{widt
 input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:8px;padding:8px;max-width:100%}
 label{display:block;margin-bottom:10px}textarea{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row button{flex:1;padding:0 10px}
 .sets{flex-wrap:wrap}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:10px 0}.cal b{padding:6px 0;border-radius:6px;font-weight:400;background:var(--bg)}.cal .on{background:var(--done);color:#fff}
+h1 img{display:block;width:100%;max-width:340px;height:auto;margin:auto;border-radius:12px}
 .floor{stroke:var(--mute);stroke-width:2}details p{margin:4px 0 12px}#goals{flex-wrap:wrap}
 </style></head><body><main>
-<h1>Home Gym</h1><p id="stats"></p><section id="level"></section><nav id="goals" aria-label="Your goal"></nav><details><summary>Not sure? Ask AI for a goal</summary><section>
+<h1><img src="logo.svg" alt="HomeFit: your personal home gym" width="1140" height="830"></h1><p id="stats"></p><section id="level"></section><nav id="goals" aria-label="Your goal"></nav><details><summary>Not sure? Ask AI for a goal</summary><section>
 <label>What do you want from your workouts?<textarea id="aim" rows="3" maxlength="400" placeholder="e.g. I want stronger arms and more energy"></textarea></label>
 <label>Days you can train each week <select id="days"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
 <p>Your answer is sent to Google Gemini or Groq. Leave out private details.</p>
@@ -141,12 +142,12 @@ $("keep").onclick=()=>{const seen=new Set(),rows=$("edit").value.split("\n").map
  if(!rows.length){$("msg").textContent="Add at least one exercise.";return}
  PLAN[cur]=rows;save("plan",PLAN);render();$("msg").textContent="Routine saved."};
 $("reset").onclick=()=>{PLAN[cur]=BASE[cur];save("plan",PLAN);render();$("msg").textContent="Original routine restored."};
-$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,plan:PLAN,pick,goal})],{type:"application/json"}));a.download="home-gym-backup.json";a.click()};
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,plan:PLAN,pick,goal})],{type:"application/json"}));a.download="homefit-backup.json";a.click()};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());
  if(!Array.isArray(x.log)||!["Push","Legs","Core"].every(k=>Array.isArray(x.plan?.[k])))throw 0;
  if(!confirm("Replace your current history and routines with this backup?"))return;
- save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a Home Gym backup."}finally{e.target.value=""}};
+ save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a HomeFit backup."}finally{e.target.value=""}};
 let suggested;
 $("ask").onclick=async()=>{const aim=$("aim").value.trim(),out=$("answer");$("use").hidden=true;
  if(!aim){out.textContent="Write what you want first.";return}
