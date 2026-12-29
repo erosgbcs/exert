@@ -37,20 +37,26 @@ summary{cursor:pointer;font-weight:600;padding:12px 0}svg{width:100%;max-height:
 .enter>:nth-child(2),.enter #list>:nth-child(2){animation-delay:.06s}.enter>:nth-child(3),.enter #list>:nth-child(3){animation-delay:.12s}.enter>:nth-child(n+4),.enter #list>:nth-child(n+4){animation-delay:.18s}
 .pop{animation:pop .35s ease}body,section,button,#tabbar{transition:background-color .3s,color .3s,transform .15s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}#mebox{padding:0 16px}#mebox #me{padding:0}#mebox h2,#mebox #skip{display:none}
+#landing,#summary{background:var(--bg);z-index:55}#landing img{border-radius:24px}#landing h1{font-size:clamp(2.4rem,6vw,3.8rem);line-height:1}#go{padding:0 36px;margin-top:8px}#summary{padding:16px;z-index:58}#summary section{margin:auto}
+#start{width:100%;margin-bottom:12px}#quit{width:100%;background:none;color:var(--mute)}#progress{text-align:center;font-weight:600}
+body:not(.guided) #progress,body:not(.guided) #guide,body:not(.guided) #quit{display:none}body.guided #today>:not(#list,#progress,#guide,#quit),body.guided #list>:not(.now),body.guided #tabbar{display:none}
 </style><link rel="stylesheet" href="tw.css"></head><body><div id="onboard" class="fixed inset-0 z-50 overflow-y-auto flex flex-col" role="dialog" aria-modal="true" aria-label="Set up HomeFit" hidden><div id="slot" class="mx-auto my-auto w-full max-w-md p-5"><section id="me"><h2>About you</h2><p>Optional. Saved on this device.</p>
 <label>Biological sex <select id="sex"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select></label>
 <label>Height in cm <input id="height" type="number" inputmode="decimal" min="100" max="250" step="any"></label>
 <label>Weight in kg <input id="weight" type="number" inputmode="decimal" min="30" max="300" step="any"></label>
 <div class="row"><button id="savme" class="primary">Save details</button><button id="skip">Skip</button></div></section></div></div>
+<div id="landing" class="fixed inset-0 overflow-y-auto" hidden><div class="mx-auto max-w-5xl p-6"><div class="grid gap-6 md:grid-cols-2 items-center text-center md:text-left"><img src="logo.svg" alt="HomeFit" class="mx-auto w-full max-w-sm"><div><h1>Train at home. Track every set.</h1><p>Pick your level and follow a workout that fits your week.</p><button id="go" class="primary w-full md:w-auto">Get started</button></div></div><div class="grid gap-3 md:grid-cols-3 mt-6"><section><h2>Guided workouts</h2><p>One exercise at a time, with rest timers and how-to animations.</p></section><section><h2>See your progress</h2><p>Reps, streaks and a calendar, saved on your device.</p></section><section><h2>No gym needed</h2><p>Bodyweight routines for three levels, with dumbbell options.</p></section></div></div></div>
+<div id="summary" class="fixed inset-0 overflow-y-auto flex" role="dialog" aria-modal="true" aria-label="Workout summary" hidden><section class="m-auto w-full max-w-md text-center"><h2>Workout saved</h2><div id="sumtext"></div><button id="close" class="primary w-full">Done</button></section></div>
 <main>
 <header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1><button id="theme"></button></header>
-<div id="today" class="view"><section id="level"></section><p id="stats"></p><nav id="tabs" class="seg" aria-label="Routine"></nav><div id="list"></div><button id="finish">Finish workout</button></div>
+<div id="today" class="view"><section id="level"></section><p id="stats"></p><button id="start" class="primary"></button><nav id="tabs" class="seg" aria-label="Routine"></nav><p id="progress" role="status"></p><div id="list"></div><div id="guide" class="row"><button id="back">Back</button><button id="next" class="primary">Next</button></div><button id="quit">Exit guided mode</button><button id="finish">Finish workout</button>
+<section id="editbox"><details><summary>Edit this routine</summary><p>Changes the routine selected above. One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details></section></div>
 <div id="planv" class="view"><details id="mebox"><summary>Your details</summary></details><nav id="goals" class="seg" aria-label="Your goal"></nav><section id="plan"></section><section><details class="card"><summary>Not sure? Ask AI for a goal</summary><div>
 <label>What do you want from your workouts?<textarea id="aim" rows="3" maxlength="400" placeholder="e.g. I want stronger arms and more energy"></textarea></label>
 <label>Days you can train each week <select id="days"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
 <p>Your answer is sent to Google Gemini or Groq. Leave out private details.</p>
 <label><input id="share" type="checkbox"> Include my sex, height and weight</label>
-<div class="row"><button id="ask">Recommend a goal</button></div><p id="answer" role="status"></p><div class="row"><button id="use" hidden>Use this goal</button></div></div></details></section><section><details><summary>Edit this routine</summary><p>Editing the routine selected on the Workout tab. One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details></section></div>
+<div class="row"><button id="ask">Recommend a goal</button></div><p id="answer" role="status"></p><div class="row"><button id="use" hidden>Use this goal</button></div></div></details></section></div>
 <div id="histv" class="view"><section><h2>History</h2><p id="streak"></p><div id="cal" class="cal"></div><div id="hist"></div><div class="row"><button id="exp">Save backup</button><button id="imp">Restore backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></section></div>
 </main><p id="msg" role="status"></p><button id="rest" hidden></button><nav id="tabbar"><button data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Workout</button><button data-v="planv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg>Plan</button><button data-v="histv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>History</button></nav>
 <script>
@@ -71,7 +77,7 @@ const ALT={"Push-ups":["Knee push-ups","Decline push-ups","Dumbbell floor press"
 const $=id=>document.getElementById(id);
 const GOALS={muscle:{t:"Build muscle",sets:4,rest:75,days:{Mon:"Push",Tue:"Legs",Thu:"Push",Fri:"Legs",Sat:"Core"},tip:"Aim for the top of each rep range, lower slowly, and stop 1–3 reps short of failure. When it gets easy, pick a harder version."},
 fat:{t:"Lose fat",sets:3,rest:30,days:{Mon:"Legs",Tue:"Push",Wed:"Cardio",Thu:"Core",Sat:"Legs"},tip:"Keep rests short and walk on other days. Fat loss depends mostly on what you eat."},
-fit:{t:"Start out",sets:2,rest:60,days:{Mon:"Push",Wed:"Legs",Fri:"Core"},tip:"Use the low end of each rep range and focus on good form. Add a set when it feels comfortable."}};
+fit:{t:"General fitness",sets:2,rest:60,days:{Mon:"Push",Wed:"Legs",Fri:"Core"},tip:"Use the low end of each rep range and focus on good form. Add a set when it feels comfortable."}};
 // Poses: head shoulder hip elbow hand knee foot [elbow2 hand2 knee2 foot2], then end pose, then cue
 const A={
 "Push-ups":["45,62 60,70 112,88 60,90 60,110 140,98 170,110","45,88 60,94 112,100 80,88 60,110 140,105 170,110","Body straight. Lower your chest to just above the floor, then push up."],
@@ -112,12 +118,22 @@ const typed={};let level=load("level",null),asking=!LEVELS[level];
 const lv=()=>LEVELS[level]||LEVELS.beginner;
 const shown=()=>JSON.stringify(PLAN[cur])==JSON.stringify(BASE[cur])?PLAN[cur].slice(0,lv().count):PLAN[cur];
 const nameOf=b=>pick[b]||ALT[b]?.[lv().alt]||b;
-function flow(){const step=asking?"level":typeof me!="undefined"&&!me?"me":"",box=$("onboard"),a=$("level"),b=$("me"),slot=$("slot");
+function flow(){const step=!started?"":asking?"level":typeof me!="undefined"&&!me?"me":"",box=$("onboard"),a=$("level"),b=$("me"),slot=$("slot");
  if(step=="level")slot.append(a);else $("today").prepend(a);
  if(me)$("mebox").append(b);else slot.append(b);
  b.hidden=step=="level";b.classList.toggle("in",step=="me");a.classList.toggle("in",step=="level");
- const was=!box.hidden;box.hidden=!step;document.querySelector("main").inert=$("tabbar").inert=!!step;if(was&&!step)enter()}
+ const was=!box.hidden;box.hidden=!step;document.querySelector("main").inert=$("tabbar").inert=!!step||!started;if(was&&!step)enter()}
 function enter(){const v=document.querySelector(".view:not([hidden])");v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter");clearTimeout(enter.t);enter.t=setTimeout(()=>v.classList.remove("enter"),800)}
+let at=null,started=load("started",false),lock;
+const dayKey=()=>new Date().toDateString();
+function todays(){const n=GOALS[goal].days[dayKey().slice(0,3)];if(n)cur=n}
+function guide(){const c=[...$("list").children];document.body.classList.toggle("guided",at!==null);$("start").textContent="Start "+cur+" workout";
+ if(at===null)return;at=Math.max(0,Math.min(at,c.length-1));c.forEach((e,i)=>e.classList.toggle("now",i==at));
+ $("progress").textContent="Exercise "+(at+1)+" of "+c.length;$("back").disabled=!at;$("next").textContent=at==c.length-1?"Finish workout":"Next"}
+function step(n){at=n;stop();guide();scrollTo(0,0);enter();if(n===null){lock?.release().catch(()=>{});lock=null}}
+function collect(r){const d={};let n=0;PLAN[r].forEach(([base])=>{const name=nameOf(base);for(let i=1;i<=SETS;i++){const k=r+name+i;if(done[k]){(d[name]??=[]).push(+done[k]);delete done[k];n++}}});return{d,n}}
+// sets ticked on an earlier day are saved under that day, then cleared
+function rollover(){const was=load("doneDay",null);if(was&&was!=dayKey()&&Object.keys(done).length){for(const r in PLAN){const{d,n}=collect(r);if(n)log.push({n:r,t:new Date(was).setHours(12),s:n,d})}done={};save("log",log);save("done",done)}save("doneDay",dayKey())}
 function askLevel(){const box=$("level");box.innerHTML="";
  if(!asking){const b=el("button","Level: "+lv().t+" (change)",box);b.style.width="100%";b.onclick=()=>{asking=true;askLevel()};flow();return}
  el("h2","What's your fitness level?",box);
@@ -133,7 +149,7 @@ function history(){const n=streak(),days=new Set(log.map(x=>day(x.t))),d=monday(
 function render(){
  $("goals").innerHTML=$("plan").innerHTML=$("tabs").innerHTML=$("list").innerHTML=$("hist").innerHTML="";
  askLevel();G=GOALS[goal];SETS=Math.max(2,G.sets+lv().sets);REST=G.rest;
- for(const k in GOALS){const b=el("button",GOALS[k].t,$("goals"));b.className=k==goal?"on":"";b.onclick=()=>{goal=k;save("goal",k);render()}}
+ for(const k in GOALS){const b=el("button",GOALS[k].t,$("goals"));b.className=k==goal?"on":"";b.onclick=()=>{goal=k;save("goal",k);todays();render()}}
  el("h2","Your week",$("plan"));
  const today=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date().getDay()];
  el("p",Object.entries(G.days).map(([d,n])=>d+": "+n).join(", ")+". Other days: rest.",$("plan"));
@@ -156,7 +172,8 @@ function render(){
    det.ontoggle=()=>{det.open?(open.add(base),show()):open.delete(base)};if(open.has(base)){det.open=true;show()}}
   const row=el("div","",s);row.className="sets";
   for(let i=1;i<=SETS;i++){const k=key+i,b=el("button",done[k]?"✓"+done[k]:i,row);b.className=done[k]?"on":"";if(k===popped){b.classList.add("pop");popped=null}b.setAttribute("aria-label","Set "+i+(done[k]?", "+done[k]+" "+unit:""));b.setAttribute("aria-pressed",!!done[k]);
-   b.onclick=()=>{if(done[k])delete done[k];else{done[k]=Math.max(1,Math.round(+inp.value)||lo);countdown(REST,"Rest");popped=k}save("done",done);render()}}});
+   b.onclick=()=>{if(done[k])delete done[k];else{done[k]=Math.max(1,Math.round(+inp.value)||lo);countdown(REST,"Rest");popped=k;save("doneDay",dayKey())}save("done",done);render()}}});
+ guide();
  $("edit").value=PLAN[cur].map(x=>x.join(" | ")).join("\n");history();
  const week=log.filter(x=>Date.now()-x.t<6048e5).length;
  $("stats").textContent=week+" of "+Object.keys(G.days).length+" workouts in the last 7 days";
@@ -170,9 +187,17 @@ function countdown(sec,label){clearInterval(timer);try{ac??=new AudioContext();a
  tick();timer=setInterval(tick,250)}
 function stop(){clearInterval(timer);$("rest").hidden=true}
 $("rest").onclick=stop;
-$("finish").onclick=()=>{const d={};let s=0;shown().forEach(([base])=>{const name=nameOf(base);for(let i=1;i<=SETS;i++){const k=cur+name+i;if(done[k]){(d[name]??=[]).push(+done[k]);delete done[k];s++}}});
- if(!s){$("msg").textContent="Tap at least one set first.";return}
- log.push({n:cur,t:Date.now(),s,d});save("log",log);save("done",done);stop();render();$("msg").textContent="Workout saved."};
+$("finish").onclick=()=>{const{d,n}=collect(cur);
+ if(!n){$("msg").textContent="Tap at least one set first.";return}
+ const better=Object.keys(d).filter(k=>{const p=[...log].reverse().find(x=>x.d?.[k]);return p&&Math.max(...d[k])>Math.max(...p.d[k])});
+ log.push({n:cur,t:Date.now(),s:n,d});save("log",log);save("done",done);step(null);render();
+ const box=$("sumtext");box.innerHTML="";el("p",cur+" sets: "+n+". Exercises: "+Object.keys(d).length+".",box);el("p",better.length?"Improved since last time: "+better.join(", ")+".":"Every workout counts. See you next time.",box);el("p",streak()+"-week streak",box);$("summary").hidden=false};
+$("close").onclick=()=>$("summary").hidden=true;
+$("start").onclick=async()=>{step(0);try{lock=await navigator.wakeLock?.request("screen")}catch{}};
+$("back").onclick=()=>step(at-1);$("quit").onclick=()=>step(null);
+$("next").onclick=()=>at==$("list").children.length-1?$("finish").click():step(at+1);
+$("go").onclick=()=>{started=true;save("started",true);$("landing").hidden=true;flow();enter()};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){rollover();render()}});
 $("keep").onclick=()=>{const seen=new Set(),rows=$("edit").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(([n])=>n&&!seen.has(n)&&seen.add(n)).map(([n,r])=>[n,r||"8–12 reps"]);
  if(!rows.length){$("msg").textContent="Add at least one exercise.";return}
  PLAN[cur]=rows;save("plan",PLAN);render();$("msg").textContent="Routine saved."};
@@ -202,7 +227,7 @@ $("savme").onclick=()=>{const bad=["height","weight"].find(k=>!$(k).validity.val
  if(bad){$("msg").textContent=bad=="height"?"Enter a height from 100 to 250 cm.":"Enter a weight from 30 to 300 kg.";return}
  me=Object.fromEntries(FIELDS.map(k=>[k,$(k).value]));save("me",me);fillMe();$("msg").textContent="Details saved."};
 $("skip").onclick=()=>{me={};save("me",me);fillMe()};
-fillMe();view("today");render();
+fillMe();todays();rollover();view("today");render();$("landing").hidden=started;
 $("theme").onclick=()=>{const t=document.documentElement.dataset.theme=="light"?"dark":"light";save("theme",t);theme(t)};
 theme(load("theme","dark"));
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
