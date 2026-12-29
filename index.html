@@ -40,18 +40,23 @@ summary{cursor:pointer;font-weight:600;padding:12px 0}svg{width:100%;max-height:
 #landing,#summary{background:var(--bg);z-index:55}#landing img{border-radius:24px}#landing h1{font-size:clamp(2.4rem,6vw,3.8rem);line-height:1}#go{padding:0 36px;margin-top:8px}#summary{padding:16px;z-index:58}#summary section{margin:auto}
 #start{width:100%;margin-bottom:12px}#quit{width:100%;background:none;color:var(--mute)}#progress{text-align:center;font-weight:600}
 body:not(.guided) #progress,body:not(.guided) #guide,body:not(.guided) #quit{display:none}body.guided #today>:not(#list,#progress,#guide,#quit),body.guided #list>:not(.now),body.guided #tabbar{display:none}
-</style><link rel="stylesheet" href="tw.css"></head><body><div id="onboard" class="fixed inset-0 z-50 overflow-y-auto flex flex-col" role="dialog" aria-modal="true" aria-label="Set up HomeFit" hidden><div id="slot" class="mx-auto my-auto w-full max-w-md p-5"><section id="me"><h2>About you</h2><p>Optional. Saved on this device.</p>
+#theme,.hb{width:48px;padding:12px;background:var(--card)}.hb svg{width:24px;height:24px;stroke-width:2;display:block}
+#stepn{text-align:center}#gopts button,#prev{width:100%;margin-top:8px}#gopts .on{background:var(--blue);color:#fff}
+body.guided header{display:none}body.guided main{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-bottom:24px}
+#rest{inset:0;max-width:none;border-radius:0;display:block;white-space:pre-line;font-size:1.3rem;padding-top:30vh;line-height:2}#rest::first-line{font-size:7rem;font-weight:800}
+#summary section{background:none}#summary button{margin-top:8px}.adj{display:flex;gap:8px;margin-bottom:10px}.adj button{flex:1}
+</style><link rel="stylesheet" href="tw.css"></head><body><div id="onboard" class="fixed inset-0 z-50 overflow-y-auto flex flex-col" role="dialog" aria-modal="true" aria-label="Set up HomeFit" hidden><div id="slot" class="mx-auto my-auto w-full max-w-md p-5"><p id="stepn"></p><div id="gs"><h2>What's your goal?</h2><div id="gopts"></div></div><section id="me"><h2>About you</h2><p>Optional. Saved on this device.</p>
 <label>Biological sex <select id="sex"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select></label>
 <label>Height in cm <input id="height" type="number" inputmode="decimal" min="100" max="250" step="any"></label>
 <label>Weight in kg <input id="weight" type="number" inputmode="decimal" min="30" max="300" step="any"></label>
-<div class="row"><button id="savme" class="primary">Save details</button><button id="skip">Skip</button></div></section></div></div>
+<div class="row"><button id="savme" class="primary">Save details</button><button id="skip">Skip</button></div></section><button id="prev">Back</button></div></div>
 <div id="landing" class="fixed inset-0 overflow-y-auto" hidden><div class="mx-auto max-w-5xl p-6"><div class="grid gap-6 md:grid-cols-2 items-center text-center md:text-left"><img src="logo.svg" alt="HomeFit" class="mx-auto w-full max-w-sm"><div><h1>Train at home. Track every set.</h1><p>Pick your level and follow a workout that fits your week.</p><button id="go" class="primary w-full md:w-auto">Get started</button></div></div><div class="grid gap-3 md:grid-cols-3 mt-6"><section><h2>Guided workouts</h2><p>One exercise at a time, with rest timers and how-to animations.</p></section><section><h2>See your progress</h2><p>Reps, streaks and a calendar, saved on your device.</p></section><section><h2>No gym needed</h2><p>Bodyweight routines for three levels, with dumbbell options.</p></section></div></div></div>
-<div id="summary" class="fixed inset-0 overflow-y-auto flex" role="dialog" aria-modal="true" aria-label="Workout summary" hidden><section class="m-auto w-full max-w-md text-center"><h2>Workout saved</h2><div id="sumtext"></div><button id="close" class="primary w-full">Done</button></section></div>
+<div id="summary" class="fixed inset-0 overflow-y-auto flex" role="dialog" aria-modal="true" aria-label="Workout summary" hidden><section class="m-auto w-full max-w-md text-center"><h2>Workout saved</h2><div id="sumtext"></div><p id="nextday"></p><p id="how"></p><button id="inst" class="w-full" hidden>Add to home screen</button><button id="close" class="primary w-full">Done</button></section></div>
 <main>
-<header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1><button id="theme"></button></header>
-<div id="today" class="view"><section id="level"></section><p id="stats"></p><button id="start" class="primary"></button><nav id="tabs" class="seg" aria-label="Routine"></nav><p id="progress" role="status"></p><div id="list"></div><div id="guide" class="row"><button id="back">Back</button><button id="next" class="primary">Next</button></div><button id="quit">Exit guided mode</button><button id="finish">Finish workout</button>
+<header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1><button id="snd" class="hb"></button><button id="theme"></button></header>
+<div id="today" class="view"><section id="level"></section><p id="stats"></p><p id="rday"></p><button id="start" class="primary"></button><nav id="tabs" class="seg" aria-label="Routine"></nav><p id="progress" role="status"></p><div id="list"></div><div id="guide" class="row"><button id="back">Back</button><button id="next" class="primary">Next</button></div><button id="quit">Exit guided mode</button><button id="finish">Finish workout</button>
 <section id="editbox"><details><summary>Edit this routine</summary><p>Changes the routine selected above. One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details></section></div>
-<div id="planv" class="view"><details id="mebox"><summary>Your details</summary></details><nav id="goals" class="seg" aria-label="Your goal"></nav><section id="plan"></section><section><details class="card"><summary>Not sure? Ask AI for a goal</summary><div>
+<div id="planv" class="view"><details id="mebox"><summary>Your details</summary></details><nav id="goals" class="seg" aria-label="Your goal"></nav><section id="plan"></section><section id="aihome"><details class="card" id="aibox"><summary>Not sure? Ask AI for a goal</summary><div>
 <label>What do you want from your workouts?<textarea id="aim" rows="3" maxlength="400" placeholder="e.g. I want stronger arms and more energy"></textarea></label>
 <label>Days you can train each week <select id="days"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
 <p>Your answer is sent to Google Gemini or Groq. Leave out private details.</p>
@@ -118,18 +123,26 @@ const typed={};let level=load("level",null),asking=!LEVELS[level];
 const lv=()=>LEVELS[level]||LEVELS.beginner;
 const shown=()=>JSON.stringify(PLAN[cur])==JSON.stringify(BASE[cur])?PLAN[cur].slice(0,lv().count):PLAN[cur];
 const nameOf=b=>pick[b]||ALT[b]?.[lv().alt]||b;
-function flow(){const step=!started?"":asking?"level":typeof me!="undefined"&&!me?"me":"",box=$("onboard"),a=$("level"),b=$("me"),slot=$("slot");
+function flow(){const step=!started?"":asking?"level":picking&&!me?"goal":typeof me!="undefined"&&!me?"me":"",box=$("onboard"),a=$("level"),b=$("me"),slot=$("slot");
  if(step=="level")slot.append(a);else $("today").prepend(a);
+ const g=$("gs"),ai=$("aibox");g.hidden=step!="goal";g.classList.toggle("in",step=="goal");
+ if(step=="goal"){g.append(ai);$("gopts").innerHTML="";for(const k in GOALS){const o=el("button",GOALS[k].t,$("gopts"));o.onclick=()=>{goal=k;save("goal",k);goalDone()}}}else $("aihome").append(ai);
+ const num={level:1,goal:2,me:3}[step];$("stepn").textContent=num&&!me?"Step "+num+" of 3":"";$("prev").hidden=!(num>1);
  if(me)$("mebox").append(b);else slot.append(b);
- b.hidden=step=="level";b.classList.toggle("in",step=="me");a.classList.toggle("in",step=="level");
+ b.hidden=step!="me"&&!me;b.classList.toggle("in",step=="me");a.classList.toggle("in",step=="level");
  const was=!box.hidden;box.hidden=!step;document.querySelector("main").inert=$("tabbar").inert=!!step||!started;if(was&&!step)enter()}
 function enter(){const v=document.querySelector(".view:not([hidden])");v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter");clearTimeout(enter.t);enter.t=setTimeout(()=>v.classList.remove("enter"),800)}
-let at=null,started=load("started",false),lock;
+let at=null,started=load("started",false),lock,picking=!load("goalSet",false),ip,sound=load("sound",true);
+function goalDone(){picking=false;save("goalSet",true);todays();render()}
+function play(notes){if(!sound)return;try{ac??=new AudioContext();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.14;o.frequency.value=f;v.gain.setValueAtTime(.25,t);v.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.14)})}catch{}}
+function soundIcon(){$("snd").innerHTML=glyph("M4 9h4l5-4v14l-5-4H4z"+(sound?"M17 9a4 4 0 0 1 0 6":"M16 9l5 6M21 9l-5 6"));$("snd").setAttribute("aria-label",sound?"Mute sounds":"Turn sounds on")}
+function upcoming(){for(let i=1;i<=7;i++){const d=new Date(Date.now()+i*864e5),r=GOALS[goal].days[d.toDateString().slice(0,3)];if(r)return r+" on "+d.toLocaleDateString("en",{weekday:"long"})}}
+function rested(){const c=$("list").children;if(at!==null&&at<c.length-1&&!c[at].querySelector(".sets button:not(.on)"))step(at+1)}
 const dayKey=()=>new Date().toDateString();
 function todays(){const n=GOALS[goal].days[dayKey().slice(0,3)];if(n)cur=n}
-function guide(){const c=[...$("list").children];document.body.classList.toggle("guided",at!==null);$("start").textContent="Start "+cur+" workout";
+function guide(){const c=[...$("list").children];document.body.classList.toggle("guided",at!==null);const on=GOALS[goal].days[dayKey().slice(0,3)];$("start").textContent=(on?"Start "+cur+" workout":"Train anyway: "+cur);$("rday").textContent=on?"":"Today is a rest day. Next: "+upcoming()+".";
  if(at===null)return;at=Math.max(0,Math.min(at,c.length-1));c.forEach((e,i)=>e.classList.toggle("now",i==at));
- $("progress").textContent="Exercise "+(at+1)+" of "+c.length;$("back").disabled=!at;$("next").textContent=at==c.length-1?"Finish workout":"Next"}
+ $("progress").textContent="Exercise "+(at+1)+" of "+c.length+(c[at+1]?". Next: "+c[at+1].querySelector("h2").textContent:"");$("back").disabled=!at;$("next").textContent=at==c.length-1?"Finish workout":"Next"}
 function step(n){at=n;stop();guide();scrollTo(0,0);enter();if(n===null){lock?.release().catch(()=>{});lock=null}}
 function collect(r){const d={};let n=0;PLAN[r].forEach(([base])=>{const name=nameOf(base);for(let i=1;i<=SETS;i++){const k=r+name+i;if(done[k]){(d[name]??=[]).push(+done[k]);delete done[k];n++}}});return{d,n}}
 // sets ticked on an earlier day are saved under that day, then cleared
@@ -163,6 +176,8 @@ function render(){
   const prev=[...log].reverse().find(x=>x.d?.[name])?.d[name];
   if(prev)el("p","Last time: "+prev.join(", ")+" "+unit+(prev.every(v=>v>=hi)?". You hit the top, so try a harder version.":". Try to beat it."),s);
   const inp=el("input","",el("label",(timed?"Seconds":"Reps")+" for your next set ",s));inp.type="number";inp.min=1;inp.style.width="5em";inp.value=typed[key]??prev?.at(-1)??lo;inp.oninput=()=>typed[key]=inp.value;
+  const adj=el("div","",s);adj.className="adj";[-1,1].forEach(n=>{const q=el("button",n<0?"−":"+",adj);q.setAttribute("aria-label",(n<0?"Fewer ":"More ")+unit);q.onclick=()=>{inp.value=typed[key]=Math.max(1,(+inp.value||lo)+n)}});
+  el("p","Set your "+unit+", then tap a circle after each set.",s);
   if(timed){const h=el("button","Start hold timer",el("div","",s));h.parentNode.className="row";h.onclick=()=>countdown(+inp.value||lo,"Hold")}
   if(Object.hasOwn(A,base)){const det=el("details","",s);el("summary","How to do it",det);
    const show=()=>{if(!det.querySelector("svg")){det.insertAdjacentHTML("beforeend",demo(base));
@@ -172,7 +187,7 @@ function render(){
    det.ontoggle=()=>{det.open?(open.add(base),show()):open.delete(base)};if(open.has(base)){det.open=true;show()}}
   const row=el("div","",s);row.className="sets";
   for(let i=1;i<=SETS;i++){const k=key+i,b=el("button",done[k]?"✓"+done[k]:i,row);b.className=done[k]?"on":"";if(k===popped){b.classList.add("pop");popped=null}b.setAttribute("aria-label","Set "+i+(done[k]?", "+done[k]+" "+unit:""));b.setAttribute("aria-pressed",!!done[k]);
-   b.onclick=()=>{if(done[k])delete done[k];else{done[k]=Math.max(1,Math.round(+inp.value)||lo);countdown(REST,"Rest");popped=k;save("doneDay",dayKey())}save("done",done);render()}}});
+   b.onclick=()=>{if(done[k])delete done[k];else{done[k]=Math.max(1,Math.round(+inp.value)||lo);countdown(REST,"Rest");popped=k;save("doneDay",dayKey());play([660,990])}save("done",done);render()}}});
  guide();
  $("edit").value=PLAN[cur].map(x=>x.join(" | ")).join("\n");history();
  const week=log.filter(x=>Date.now()-x.t<6048e5).length;
@@ -183,19 +198,25 @@ let ac;
 function beep(){try{const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start();o.stop(ac.currentTime+.4)}catch{}}
 function countdown(sec,label){clearInterval(timer);try{ac??=new AudioContext();ac.resume()}catch{}
  const end=Date.now()+sec*1000,r=$("rest");r.hidden=false;
- const tick=()=>{const s=Math.ceil((end-Date.now())/1000);r.textContent=label+" "+s+"s (tap to stop)";if(s<=0){stop();beep();navigator.vibrate?.(300)}};
+ let last;const tick=()=>{const s=Math.ceil((end-Date.now())/1000);r.textContent=Math.max(s,0)+"\n"+label+"\nTap to skip";if(s!==last&&s>0&&s<4)play([520]);last=s;if(s<=0){stop();play([880,880,1175]);navigator.vibrate?.(300);if(label=="Rest")rested()}};
  tick();timer=setInterval(tick,250)}
 function stop(){clearInterval(timer);$("rest").hidden=true}
-$("rest").onclick=stop;
+$("rest").onclick=()=>{const was=$("rest").textContent.includes("Rest");stop();if(was)rested()};
 $("finish").onclick=()=>{const{d,n}=collect(cur);
  if(!n){$("msg").textContent="Tap at least one set first.";return}
  const better=Object.keys(d).filter(k=>{const p=[...log].reverse().find(x=>x.d?.[k]);return p&&Math.max(...d[k])>Math.max(...p.d[k])});
  log.push({n:cur,t:Date.now(),s:n,d});save("log",log);save("done",done);step(null);render();
- const box=$("sumtext");box.innerHTML="";el("p",cur+" sets: "+n+". Exercises: "+Object.keys(d).length+".",box);el("p",better.length?"Improved since last time: "+better.join(", ")+".":"Every workout counts. See you next time.",box);el("p",streak()+"-week streak",box);$("summary").hidden=false};
+ const box=$("sumtext");box.innerHTML="";el("p",cur+" sets: "+n+". Exercises: "+Object.keys(d).length+".",box);el("p",better.length?"Improved since last time: "+better.join(", ")+".":"Every workout counts. See you next time.",box);el("p",streak()+"-week streak",box);$("summary").hidden=false;play([523,659,784,1047]);
+ $("nextday").textContent="Next workout: "+upcoming()+".";const first=log.length==1&&!matchMedia("(display-mode: standalone)").matches;
+ $("inst").hidden=!(first&&ip);$("how").textContent=first&&!ip?"To install HomeFit, open your browser menu and choose Add to Home screen.":""};
 $("close").onclick=()=>$("summary").hidden=true;
 $("start").onclick=async()=>{step(0);try{lock=await navigator.wakeLock?.request("screen")}catch{}};
 $("back").onclick=()=>step(at-1);$("quit").onclick=()=>step(null);
 $("next").onclick=()=>at==$("list").children.length-1?$("finish").click():step(at+1);
+$("prev").onclick=()=>{if(picking){asking=true;askLevel()}else{picking=true;flow()}};
+$("use").addEventListener("click",()=>{if(picking&&!me)goalDone()});
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e});$("inst").onclick=()=>{ip?.prompt();ip=null;$("inst").hidden=true};
+$("snd").onclick=()=>{sound=!sound;save("sound",sound);soundIcon();play([880])};
 $("go").onclick=()=>{started=true;save("started",true);$("landing").hidden=true;flow();enter()};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){rollover();render()}});
 $("keep").onclick=()=>{const seen=new Set(),rows=$("edit").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(([n])=>n&&!seen.has(n)&&seen.add(n)).map(([n,r])=>[n,r||"8–12 reps"]);
@@ -229,6 +250,6 @@ $("savme").onclick=()=>{const bad=["height","weight"].find(k=>!$(k).validity.val
 $("skip").onclick=()=>{me={};save("me",me);fillMe()};
 fillMe();todays();rollover();view("today");render();$("landing").hidden=started;
 $("theme").onclick=()=>{const t=document.documentElement.dataset.theme=="light"?"dark":"light";save("theme",t);theme(t)};
-theme(load("theme","dark"));
+theme(load("theme","dark"));soundIcon();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
