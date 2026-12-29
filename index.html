@@ -2,36 +2,40 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HomeFit</title><meta name="theme-color" content="#070707">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:ital,wght@1,800&display=swap">
 <style>
-:root{--bg:#eceef0;--card:#fff;--ink:#17191c;--mute:#5d636b;--blue:#1b4fa0;--done:#1f7a46;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#17191c;--card:#23272c;--ink:#f1f2f3;--mute:#a3a9b1;--blue:#3d74cc;--done:#2f9e60}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:520px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
-h1{font:800 2.4rem/1 "Arial Narrow",Impact,sans-serif;margin:0 0 4px}p{color:var(--mute);margin:0 0 16px}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;min-height:48px;background:var(--card);color:var(--ink);cursor:pointer}
-nav{display:flex;gap:8px;margin-bottom:16px}nav button{flex:1}nav .on{background:var(--blue);color:#fff}
-section{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px}h2{font-size:1.1rem;margin:0}
-.sets{display:flex;gap:10px}.sets button{width:52px;height:52px;border-radius:50%;border:4px solid var(--blue)}
-.sets .on{background:var(--done);border-color:var(--done);color:#fff}
-#finish{width:100%;background:var(--blue);color:#fff}
-#rest{position:fixed;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:var(--done);color:#fff;font-weight:700;font-size:1.3rem;text-align:center;border-radius:0}
-[hidden]{display:none}
-summary{cursor:pointer;font-weight:600;color:var(--blue);padding:10px 0}svg{width:100%;max-height:180px;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:8px;padding:8px;max-width:100%}
-label{display:block;margin-bottom:10px}textarea{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row button{flex:1;padding:0 10px}
-.sets{flex-wrap:wrap}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:10px 0}.cal b{padding:6px 0;border-radius:6px;font-weight:400;background:var(--bg)}.cal .on{background:var(--done);color:#fff}
-h1 img{display:block;width:100%;max-width:340px;height:auto;margin:auto;border-radius:12px}
-.floor{stroke:var(--mute);stroke-width:2}details p{margin:4px 0 12px}#goals{flex-wrap:wrap}
+:root{--bg:#070707;--card:#151517;--soft:#232327;--ink:#fafafc;--mute:#9b9b9e;--blue:#fa2837;--done:#1f8a4c;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:0 16px calc(160px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 0 8px}
+header img{width:56px;height:56px}h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;margin:0}h1{font-size:2rem}h1 b{color:var(--blue)}h2{font-size:1.5rem;line-height:1.15}
+p{color:var(--mute);margin:6px 0 10px}
+button{font:inherit;font-weight:600;border:0;border-radius:14px;min-height:48px;background:var(--soft);color:var(--ink);cursor:pointer;transition:transform .1s}button:active{transform:scale(.96)}button:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+section{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}
+.seg{display:flex;gap:4px;margin-bottom:12px;background:var(--card);padding:4px;border-radius:16px;overflow-x:auto}.seg button{flex:1;background:none;color:var(--mute);min-height:44px;padding:0 10px;white-space:nowrap}.seg .on{background:var(--blue);color:#fff}
+.primary,#finish,#ask,#keep{background:var(--blue);color:#fff}#finish{width:100%}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:12px;padding:10px;max-width:100%}
+label{display:block;margin-bottom:10px;color:var(--mute)}textarea{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row button{flex:1;padding:0 12px}
+.sets{display:flex;gap:10px;flex-wrap:wrap}.sets button{width:56px;height:56px;border-radius:50%;background:none;border:3px solid var(--blue)}.sets .on{background:var(--done);border-color:var(--done)}
+summary{cursor:pointer;font-weight:600;padding:12px 0}svg{width:100%;max-height:180px;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.floor{stroke:var(--mute);stroke-width:2}
+#level:has(h2){background:url(logo.svg) top/220px no-repeat var(--bg);padding:170px 0 0;text-align:center}#level .row button{background:var(--soft)!important;padding:10px}#level:not(:has(h2)){background:none;padding:0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;margin:10px 0}.cal b{padding:8px 0;border-radius:10px;font-weight:400;background:var(--soft)}.cal .on{background:var(--done)}
+#tabbar{position:fixed;bottom:0;left:0;right:0;z-index:3;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--soft);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+#tabbar button{flex:1;max-width:170px;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;font-size:.8rem}#tabbar .on{color:var(--blue)}#tabbar svg{width:24px;height:24px;stroke:currentColor;stroke-width:2}
+#rest,#msg{position:fixed;left:16px;right:16px;max-width:488px;margin:auto;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4;border-radius:16px;text-align:center}
+#rest{background:var(--done);font-size:1.3rem}#msg{background:var(--ink);color:var(--bg);padding:12px;font-weight:600}#msg:empty{display:none}
+[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body><main>
-<h1><img src="logo.svg" alt="HomeFit: your personal home gym" width="1140" height="830"></h1><p id="stats"></p><section id="level"></section><nav id="goals" aria-label="Your goal"></nav><details><summary>Not sure? Ask AI for a goal</summary><section>
+<header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1></header>
+<div id="today" class="view"><section id="level"></section><p id="stats"></p><nav id="tabs" class="seg" aria-label="Routine"></nav><div id="list"></div><button id="finish">Finish workout</button></div>
+<div id="planv" class="view"><nav id="goals" class="seg" aria-label="Your goal"></nav><section id="plan"></section><section><details class="card"><summary>Not sure? Ask AI for a goal</summary><div>
 <label>What do you want from your workouts?<textarea id="aim" rows="3" maxlength="400" placeholder="e.g. I want stronger arms and more energy"></textarea></label>
 <label>Days you can train each week <select id="days"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
 <p>Your answer is sent to Google Gemini or Groq. Leave out private details.</p>
-<div class="row"><button id="ask">Recommend a goal</button></div><p id="answer" role="status"></p><div class="row"><button id="use" hidden>Use this goal</button></div></section></details>
-<section id="plan"></section><nav id="tabs"></nav><div id="list"></div>
-<button id="finish">Finish workout</button><p id="msg" role="status"></p><section><h2>History</h2><p id="streak"></p><div id="cal" class="cal"></div><div id="hist"></div><div class="row"><button id="exp">Save backup</button><button id="imp">Restore backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></section>
-<details><summary>Edit this routine</summary><p>One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details>
-</main><button id="rest" hidden></button>
+<div class="row"><button id="ask">Recommend a goal</button></div><p id="answer" role="status"></p><div class="row"><button id="use" hidden>Use this goal</button></div></div></details></section><section><details><summary>Edit this routine</summary><p>Editing the routine selected on the Workout tab. One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details></section></div>
+<div id="histv" class="view"><section><h2>History</h2><p id="streak"></p><div id="cal" class="cal"></div><div id="hist"></div><div class="row"><button id="exp">Save backup</button><button id="imp">Restore backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></section></div>
+</main><p id="msg" role="status"></p><button id="rest" hidden></button><nav id="tabbar"><button data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Workout</button><button data-v="planv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg>Plan</button><button data-v="histv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>History</button></nav>
 <script>
 // Edit your routines here: [name, reps]
 const PLAN={Push:[["Push-ups","8–12 reps"],["Pike push-ups","6–10 reps"],["Chair dips","8–12 reps"],["Plank","30–45 sec"]],
@@ -116,8 +120,8 @@ function render(){
   if(prev)el("p","Last time: "+prev.join(", ")+" "+unit+(prev.every(v=>v>=hi)?". You hit the top, so try a harder version.":". Try to beat it."),s);
   const inp=el("input","",el("label",(timed?"Seconds":"Reps")+" for your next set ",s));inp.type="number";inp.min=1;inp.style.width="5em";inp.value=typed[key]??prev?.at(-1)??lo;inp.oninput=()=>typed[key]=inp.value;
   if(timed){const h=el("button","Start hold timer",el("div","",s));h.parentNode.className="row";h.onclick=()=>countdown(+inp.value||lo,"Hold")}
-  if(name==base&&Object.hasOwn(A,base)){const det=el("details","",s);el("summary","How to do it",det);
-   const show=()=>{if(det.children.length<2){det.insertAdjacentHTML("beforeend",demo(base));el("p",A[base][2],det)}};
+  if(Object.hasOwn(A,base)){const det=el("details","",s);el("summary","How to do it",det);
+   const show=()=>{if(det.children.length<2){det.insertAdjacentHTML("beforeend",demo(base));el("p",(name==base?"":"The animation shows standard "+base.toLowerCase()+". Use it as a guide for this version. ")+A[base][2],det)}};
    det.ontoggle=()=>{det.open?(open.add(base),show()):open.delete(base)};if(open.has(base)){det.open=true;show()}}
   const row=el("div","",s);row.className="sets";
   for(let i=1;i<=SETS;i++){const k=key+i,b=el("button",done[k]?"✓"+done[k]:i,row);b.className=done[k]?"on":"";b.setAttribute("aria-label","Set "+i+(done[k]?", "+done[k]+" "+unit:""));b.setAttribute("aria-pressed",!!done[k]);
@@ -158,6 +162,9 @@ $("ask").onclick=async()=>{const aim=$("aim").value.trim(),out=$("answer");$("us
  catch{out.textContent="Couldn't get a recommendation. Check your connection and try again, or pick a goal above."}
  $("ask").disabled=false};
 $("use").onclick=()=>{goal=suggested;save("goal",goal);render();$("use").hidden=true;$("answer").textContent="Goal updated."};
-render();
+function view(v){document.querySelectorAll(".view").forEach(e=>e.hidden=e.id!=v);document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.v==v;b.className=on?"on":"";b.setAttribute("aria-current",on?"page":"false")});$("msg").textContent="";scrollTo(0,0)}
+document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>view(b.dataset.v));
+new MutationObserver(()=>{clearTimeout(view.t);view.t=setTimeout(()=>$("msg").textContent="",3000)}).observe($("msg"),{childList:true});
+view("today");render();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
