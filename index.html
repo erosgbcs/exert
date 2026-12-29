@@ -22,7 +22,7 @@ label{display:block;margin-bottom:10px}textarea{width:100%}.row{display:flex;gap
 .sets{flex-wrap:wrap}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:10px 0}.cal b{padding:6px 0;border-radius:6px;font-weight:400;background:var(--bg)}.cal .on{background:var(--done);color:#fff}
 .floor{stroke:var(--mute);stroke-width:2}details p{margin:4px 0 12px}#goals{flex-wrap:wrap}
 </style></head><body><main>
-<h1>Home Gym</h1><p id="stats"></p><nav id="goals" aria-label="Your goal"></nav><section id="plan"></section><nav id="tabs"></nav><div id="list"></div>
+<h1>Home Gym</h1><p id="stats"></p><section id="level"></section><nav id="goals" aria-label="Your goal"></nav><section id="plan"></section><nav id="tabs"></nav><div id="list"></div>
 <button id="finish">Finish workout</button><p id="msg" role="status"></p><section><h2>History</h2><p id="streak"></p><div id="cal" class="cal"></div><div id="hist"></div><div class="row"><button id="exp">Save backup</button><button id="imp">Restore backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></section>
 <details><summary>Edit this routine</summary><p>One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details>
 </main><button id="rest" hidden></button>
@@ -31,12 +31,19 @@ label{display:block;margin-bottom:10px}textarea{width:100%}.row{display:flex;gap
 const PLAN={Push:[["Push-ups","8–12 reps"],["Pike push-ups","6–10 reps"],["Chair dips","8–12 reps"],["Plank","30–45 sec"]],
 Legs:[["Squats","12–20 reps"],["Reverse lunges","8–12 per leg"],["Glute bridges","12–15 reps"],["Calf raises","15–20 reps"]],
 Core:[["Dead bug","8 per side"],["Bird dog","8 per side"],["Side plank","20–30 sec per side"],["Superman","10–12 reps"]]};
+const MORE={Push:[["Wide push-ups","8–12 reps"],["Diamond push-ups","6–10 reps"],["Shoulder taps","8–12 per side"],["Arm circles","20–30 sec"]],
+Legs:[["Wall sit","20–45 sec"],["Side lunges","8–10 per side"],["Step-ups","8–12 per leg"],["Single-leg deadlift","8–10 per leg"]],
+Core:[["Crunches","10–20 reps"],["Bicycle crunches","10–15 per side"],["Leg raises","8–12 reps"],["Hollow hold","15–30 sec"]]};
+for(const k in MORE)PLAN[k].push(...MORE[k]);
+PLAN.Cardio=[["March in place","30–60 sec"],["Jumping jacks","20–40 sec"],["High knees","20–30 sec"],["Butt kicks","20–30 sec"],["Skater steps","20–30 sec"],["Mountain climbers","20–30 sec"],["Squat thrusts","6–12 reps"],["Burpees","5–10 reps"]];
+// sets: change to the goal's sets; count: exercises shown; alt: default version in ALT
+const LEVELS={beginner:{t:"Beginner",d:"New or returning to exercise",sets:-1,count:4,alt:0},medium:{t:"Intermediate",d:"Training regularly for a few months",sets:0,count:6},advanced:{t:"Advanced",d:"Training for a year or more",sets:1,count:8,alt:1}};
 const BASE=JSON.parse(JSON.stringify(PLAN));
 // Easier, harder and dumbbell versions
 const ALT={"Push-ups":["Knee push-ups","Decline push-ups","Dumbbell floor press"],"Pike push-ups":["Incline pike push-ups","Elevated pike push-ups","Dumbbell shoulder press"],"Chair dips":["Bent-knee chair dips","Straight-leg chair dips","Dumbbell triceps extension"],"Plank":["Knee plank","Plank with shoulder taps"],"Squats":["Box squats","Jump squats","Dumbbell goblet squat"],"Reverse lunges":["Supported reverse lunges","Deficit reverse lunges","Dumbbell reverse lunges"],"Glute bridges":["Short-range glute bridges","Single-leg glute bridges","Dumbbell glute bridges"],"Calf raises":["Seated calf raises","Single-leg calf raises","Dumbbell calf raises"],"Dead bug":["Dead bug, legs only","Dead bug with pause"],"Bird dog":["Bird dog, legs only","Bird dog with pause"],"Side plank":["Knee side plank","Side plank with leg lift"],"Superman":["Alternating superman","Superman with pause"]};
 const $=id=>document.getElementById(id);
 const GOALS={muscle:{t:"Build muscle",sets:4,rest:75,days:{Mon:"Push",Tue:"Legs",Thu:"Push",Fri:"Legs",Sat:"Core"},tip:"Aim for the top of each rep range, lower slowly, and stop 1–3 reps short of failure. When it gets easy, pick a harder version."},
-fat:{t:"Lose fat",sets:3,rest:30,days:{Mon:"Legs",Tue:"Push",Thu:"Core",Sat:"Legs"},tip:"Keep rests short and walk on other days. Fat loss depends mostly on what you eat."},
+fat:{t:"Lose fat",sets:3,rest:30,days:{Mon:"Legs",Tue:"Push",Wed:"Cardio",Thu:"Core",Sat:"Legs"},tip:"Keep rests short and walk on other days. Fat loss depends mostly on what you eat."},
 fit:{t:"Start out",sets:2,rest:60,days:{Mon:"Push",Wed:"Legs",Fri:"Core"},tip:"Use the low end of each rep range and focus on good form. Add a set when it feels comfortable."}};
 // Poses: head shoulder hip elbow hand knee foot [elbow2 hand2 knee2 foot2], then end pose, then cue
 const A={
@@ -64,12 +71,21 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let goal=load("goal","fit"),G,SETS,REST;
 let cur=load("cur","Push"),done=load("done",{}),log=load("log",[]),timer;
-Object.assign(PLAN,load("plan",{}));
+// keep only routines the user really edited, so unedited ones get the new exercises
+for(const [k,v] of Object.entries(load("plan",{})))if(BASE[k]&&![4,8].some(n=>JSON.stringify(v)==JSON.stringify(BASE[k].slice(0,n))))PLAN[k]=v;
 let pick=load("pick",{});
 if(!PLAN[cur])cur="Push";
 if(!GOALS[goal])goal="fit";
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
-const typed={},day=t=>new Date(t).toDateString();
+const typed={};let level=load("level",null),asking=!LEVELS[level];
+const lv=()=>LEVELS[level]||LEVELS.beginner;
+const shown=()=>JSON.stringify(PLAN[cur])==JSON.stringify(BASE[cur])?PLAN[cur].slice(0,lv().count):PLAN[cur];
+const nameOf=b=>pick[b]||ALT[b]?.[lv().alt]||b;
+function askLevel(){const box=$("level");box.innerHTML="";
+ if(!asking){const b=el("button","Level: "+lv().t+" (change)",box);b.style.width="100%";b.onclick=()=>{asking=true;askLevel()};return}
+ el("h2","What's your fitness level?",box);
+ for(const k in LEVELS){const b=el("button",LEVELS[k].t+": "+LEVELS[k].d,el("div","",box));b.parentNode.className="row";b.style.background="var(--bg)";b.onclick=()=>{level=k;asking=false;pick={};save("pick",pick);save("level",k);render()}}}
+const day=t=>new Date(t).toDateString();
 const monday=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 function streak(){const w=new Set(log.map(x=>day(monday(x.t)))),d=monday(Date.now());if(!w.has(day(d)))d.setDate(d.getDate()-7);let n=0;while(w.has(day(d))){n++;d.setDate(d.getDate()-7)}return n}
 function history(){const n=streak(),days=new Set(log.map(x=>day(x.t))),d=monday(Date.now());d.setDate(d.getDate()-28);
@@ -78,7 +94,7 @@ function history(){const n=streak(),days=new Set(log.map(x=>day(x.t))),d=monday(
  for(let i=0;i<35;i++,d.setDate(d.getDate()+1)){const c=el("b",d.getDate(),$("cal"));if(days.has(day(d))){c.className="on";c.setAttribute("aria-label",day(d)+", workout done")}}}
 function render(){
  $("goals").innerHTML=$("plan").innerHTML=$("tabs").innerHTML=$("list").innerHTML=$("hist").innerHTML="";
- G=GOALS[goal];SETS=G.sets;REST=G.rest;
+ askLevel();G=GOALS[goal];SETS=Math.max(2,G.sets+lv().sets);REST=G.rest;
  for(const k in GOALS){const b=el("button",GOALS[k].t,$("goals"));b.className=k==goal?"on":"";b.onclick=()=>{goal=k;save("goal",k);render()}}
  el("h2","Your week",$("plan"));
  const today=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date().getDay()];
@@ -86,7 +102,7 @@ function render(){
  el("p","Today: "+(G.days[today]||"rest day")+". "+SETS+" sets, "+REST+"s rest.",$("plan"));
  el("p",G.tip+" Stop if you feel sharp pain.",$("plan"));
  for(const n in PLAN){const b=el("button",n,$("tabs"));b.className=n==cur?"on":"";b.onclick=()=>{cur=n;save("cur",n);render()}}
- PLAN[cur].forEach(([base,range])=>{const s=el("section","",$("list")),name=pick[base]||base,timed=/sec/i.test(range),unit=timed?"seconds":"reps";
+ shown().forEach(([base,range])=>{const s=el("section","",$("list")),name=nameOf(base),timed=/sec/i.test(range),unit=timed?"seconds":"reps";
   const n=range.match(/\d+/g)||["10"],lo=+n[0],hi=+(n[1]||n[0]),key=cur+name;
   el("h2",name,s);el("p",range,s);
   if(Object.hasOwn(ALT,base)){const sel=el("select","",el("label","Version ",s));[base,...ALT[base]].forEach((v,i)=>{const o=el("option",v+["",", easier",", harder",", dumbbells"][i],sel);o.value=v});sel.value=name;sel.onchange=()=>{pick[base]=sel.value;save("pick",pick);render()}}
@@ -113,7 +129,7 @@ function countdown(sec,label){clearInterval(timer);try{ac??=new AudioContext();a
  tick();timer=setInterval(tick,250)}
 function stop(){clearInterval(timer);$("rest").hidden=true}
 $("rest").onclick=stop;
-$("finish").onclick=()=>{const d={};let s=0;PLAN[cur].forEach(([base])=>{const name=pick[base]||base;for(let i=1;i<=SETS;i++){const k=cur+name+i;if(done[k]){(d[name]??=[]).push(+done[k]);delete done[k];s++}}});
+$("finish").onclick=()=>{const d={};let s=0;shown().forEach(([base])=>{const name=nameOf(base);for(let i=1;i<=SETS;i++){const k=cur+name+i;if(done[k]){(d[name]??=[]).push(+done[k]);delete done[k];s++}}});
  if(!s){$("msg").textContent="Tap at least one set first.";return}
  log.push({n:cur,t:Date.now(),s,d});save("log",log);save("done",done);stop();render();$("msg").textContent="Workout saved."};
 $("keep").onclick=()=>{const seen=new Set(),rows=$("edit").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(([n])=>n&&!seen.has(n)&&seen.add(n)).map(([n,r])=>[n,r||"8–12 reps"]);
@@ -123,7 +139,7 @@ $("reset").onclick=()=>{PLAN[cur]=BASE[cur];save("plan",PLAN);render();$("msg").
 $("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,plan:PLAN,pick,goal})],{type:"application/json"}));a.download="home-gym-backup.json";a.click()};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());
- if(!Array.isArray(x.log)||!Object.keys(BASE).every(k=>Array.isArray(x.plan?.[k])))throw 0;
+ if(!Array.isArray(x.log)||!["Push","Legs","Core"].every(k=>Array.isArray(x.plan?.[k])))throw 0;
  if(!confirm("Replace your current history and routines with this backup?"))return;
  save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a Home Gym backup."}finally{e.target.value=""}};
 render();
