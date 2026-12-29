@@ -31,13 +31,19 @@ summary{cursor:pointer;font-weight:600;padding:12px 0}svg{width:100%;max-height:
 #theme{width:48px;padding:12px;background:var(--card)}#theme svg{width:24px;height:24px;stroke-width:2;display:block}
 :root[data-theme=light] #level:has(h2){background-color:#070707;color:#fff;padding:170px 12px 4px}
 .play{width:100%;display:flex;gap:8px;align-items:center;justify-content:center}.play .g{width:20px;height:20px;stroke:currentColor;stroke-width:2}
+#level:has(h2)~#me{display:none}#mebox{padding:0 16px}#mebox #me{padding:0}#mebox h2,#mebox #skip{display:none}
 </style></head><body><main>
 <header><img src="icon.svg" alt=""><h1>Home<b>Fit</b></h1><button id="theme"></button></header>
-<div id="today" class="view"><section id="level"></section><p id="stats"></p><nav id="tabs" class="seg" aria-label="Routine"></nav><div id="list"></div><button id="finish">Finish workout</button></div>
-<div id="planv" class="view"><nav id="goals" class="seg" aria-label="Your goal"></nav><section id="plan"></section><section><details class="card"><summary>Not sure? Ask AI for a goal</summary><div>
+<div id="today" class="view"><section id="level"></section><section id="me"><h2>About you</h2><p>Optional. Saved on this device.</p>
+<label>Biological sex <select id="sex"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select></label>
+<label>Height in cm <input id="height" type="number" inputmode="decimal" min="100" max="250" step="any"></label>
+<label>Weight in kg <input id="weight" type="number" inputmode="decimal" min="30" max="300" step="any"></label>
+<div class="row"><button id="savme" class="primary">Save details</button><button id="skip">Skip</button></div></section><p id="stats"></p><nav id="tabs" class="seg" aria-label="Routine"></nav><div id="list"></div><button id="finish">Finish workout</button></div>
+<div id="planv" class="view"><details id="mebox"><summary>Your details</summary></details><nav id="goals" class="seg" aria-label="Your goal"></nav><section id="plan"></section><section><details class="card"><summary>Not sure? Ask AI for a goal</summary><div>
 <label>What do you want from your workouts?<textarea id="aim" rows="3" maxlength="400" placeholder="e.g. I want stronger arms and more energy"></textarea></label>
 <label>Days you can train each week <select id="days"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
 <p>Your answer is sent to Google Gemini or Groq. Leave out private details.</p>
+<label><input id="share" type="checkbox"> Include my sex, height and weight</label>
 <div class="row"><button id="ask">Recommend a goal</button></div><p id="answer" role="status"></p><div class="row"><button id="use" hidden>Use this goal</button></div></div></details></section><section><details><summary>Edit this routine</summary><p>Editing the routine selected on the Workout tab. One exercise per line: name | reps. Use "sec" for timed holds.</p><textarea id="edit" rows="6"></textarea><div class="row"><button id="keep">Save routine</button><button id="reset">Use original</button></div></details></section></div>
 <div id="histv" class="view"><section><h2>History</h2><p id="streak"></p><div id="cal" class="cal"></div><div id="hist"></div><div class="row"><button id="exp">Save backup</button><button id="imp">Restore backup</button></div><input id="file" type="file" accept=".json,application/json" hidden></section></div>
 </main><p id="msg" role="status"></p><button id="rest" hidden></button><nav id="tabbar"><button data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Workout</button><button data-v="planv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg>Plan</button><button data-v="histv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>History</button></nav>
@@ -158,17 +164,17 @@ $("keep").onclick=()=>{const seen=new Set(),rows=$("edit").value.split("\n").map
  if(!rows.length){$("msg").textContent="Add at least one exercise.";return}
  PLAN[cur]=rows;save("plan",PLAN);render();$("msg").textContent="Routine saved."};
 $("reset").onclick=()=>{PLAN[cur]=BASE[cur];save("plan",PLAN);render();$("msg").textContent="Original routine restored."};
-$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,plan:PLAN,pick,goal})],{type:"application/json"}));a.download="homefit-backup.json";a.click()};
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({log,plan:PLAN,pick,goal,me})],{type:"application/json"}));a.download="homefit-backup.json";a.click()};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());
  if(!Array.isArray(x.log)||!["Push","Legs","Core"].every(k=>Array.isArray(x.plan?.[k])))throw 0;
  if(!confirm("Replace your current history and routines with this backup?"))return;
- save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a HomeFit backup."}finally{e.target.value=""}};
+ save("log",x.log);save("plan",x.plan);save("pick",x.pick||{});save("goal",x.goal);if(x.me)save("me",x.me);save("done",{});location.reload()}catch{$("msg").textContent="That file isn't a HomeFit backup."}finally{e.target.value=""}};
 let suggested;
 $("ask").onclick=async()=>{const aim=$("aim").value.trim(),out=$("answer");$("use").hidden=true;
  if(!aim){out.textContent="Write what you want first.";return}
  $("ask").disabled=true;out.textContent="Thinking…";
- try{const r=await fetch("api/recommend",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({aim,days:$("days").value,level:lv().t})});
+ try{const r=await fetch("api/recommend",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({aim,days:$("days").value,level:lv().t,...($("share").checked?me:{})})});
   if(!r.ok)throw 0;const x=await r.json();if(!GOALS[x.goal])throw 0;
   suggested=x.goal;out.textContent=GOALS[x.goal].t+": "+x.reason;$("use").hidden=false}
  catch{out.textContent="Couldn't get a recommendation. Check your connection and try again, or pick a goal above."}
@@ -177,7 +183,14 @@ $("use").onclick=()=>{goal=suggested;save("goal",goal);render();$("use").hidden=
 function view(v){document.querySelectorAll(".view").forEach(e=>e.hidden=e.id!=v);document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.v==v;b.className=on?"on":"";b.setAttribute("aria-current",on?"page":"false")});$("msg").textContent="";scrollTo(0,0)}
 document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>view(b.dataset.v));
 new MutationObserver(()=>{clearTimeout(view.t);view.t=setTimeout(()=>$("msg").textContent="",3000)}).observe($("msg"),{childList:true});
-view("today");render();
+let me=load("me",null);
+const FIELDS=["sex","height","weight"];
+function fillMe(){FIELDS.forEach(k=>$(k).value=me?.[k]??"");if(me)$("mebox").append($("me"))}
+$("savme").onclick=()=>{const bad=["height","weight"].find(k=>!$(k).validity.valid);
+ if(bad){$("msg").textContent=bad=="height"?"Enter a height from 100 to 250 cm.":"Enter a weight from 30 to 300 kg.";return}
+ me=Object.fromEntries(FIELDS.map(k=>[k,$(k).value]));save("me",me);fillMe();$("msg").textContent="Details saved."};
+$("skip").onclick=()=>{me={};save("me",me);fillMe()};
+fillMe();view("today");render();
 $("theme").onclick=()=>{const t=document.documentElement.dataset.theme=="light"?"dark":"light";save("theme",t);theme(t)};
 theme(load("theme","dark"));
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");

@@ -1,4 +1,4 @@
-const C="homefit-v9",F=["./","index.html","manifest.json","logo.svg","icon.svg","apple-touch-icon.png"];
+const C="homefit-v10",F=["./","index.html","manifest.json","logo.svg","icon.svg","apple-touch-icon.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
 // network first so your edits show up; cache is the offline fallback
 self.addEventListener("fetch",e=>{if(e.request.method!="GET"||!e.request.url.startsWith(self.location.origin))return;
